@@ -71,8 +71,8 @@ modules:
         sources:
           - type: archive
             # renovate: datasource=custom.html depName=libfontenc packageName=https://xorg.freedesktop.org/releases/individual/lib/ versioning=loose extractVersion=^libfontenc-(?<version>[\d.]+)\.tar\.xz$
-            url: https://xorg.freedesktop.org/releases/individual/lib/libfontenc-1.1.9.tar.xz
-            sha256: 9d8392705cb10803d5fe1d27d236cbab3f664e26841ce01916bbbe430cf273e2
+            url: https://xorg.freedesktop.org/releases/individual/lib/libfontenc-1.1.10.tar.xz
+            sha256: daa186a49e3cc2b6fc585ca09971351e6f010f618abc6a164eda82e42e4aa4d6
         cleanup:
           - /include
           - /lib/*.la
