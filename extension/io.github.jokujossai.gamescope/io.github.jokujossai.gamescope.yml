@@ -52,8 +52,8 @@ modules:
       - type: git
         # renovate: datasource=github-tags depName=ValveSoftware/gamescope versioning=loose extractVersion=^(?<version>[\d.]+)$
         url: https://github.com/ValveSoftware/gamescope.git
-        commit: 17baf4abd1ab3353fb705e4d0d023f84e870f7e8
-        tag: 3.16.25
+        commit: 1058731efb46f634d3cec0b354aa2d40ad85b5df
+        tag: 3.17.1
 
       - type: patch
         path: fix-process-cleanup.patch
