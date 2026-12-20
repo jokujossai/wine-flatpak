@@ -50,8 +50,11 @@ modules:
     config-opts:
       - -Dpipewire=enabled
       - -Dforce_fallback_for=stb,wlroots,libliftoff,vkroots
-      # Unit tests require catch2, which the runtime does not ship
-      - -Denable_tests=false
+      - -Denable_tests=true
+    run-tests: true
+    test-rule: ''
+    test-commands:
+      - meson test --no-rebuild --suite gamescope --print-errorlogs
     sources:
       - type: git
         # renovate: datasource=github-tags depName=ValveSoftware/gamescope versioning=loose extractVersion=^(?<version>[\d.]+)$
@@ -122,6 +125,20 @@ modules:
           - /share
           - /lib/cmake
           - /lib/pkgconfig
+
+      - name: catch2
+        buildsystem: cmake-ninja
+        config-opts:
+          - -DBUILD_SHARED_LIBS=OFF
+          - -DCATCH_INSTALL_DOCS=OFF
+          - -DCATCH_INSTALL_EXTRAS=OFF
+        sources:
+          - type: archive
+            # renovate: datasource=github-tags depName=catchorg/Catch2 versioning=loose extractVersion=^v(?<version>[\d.]+)$
+            url: https://github.com/catchorg/Catch2/archive/refs/tags/v3.16.1.tar.gz
+            sha256: d16bd1b8b2364918bd472cb216394acb93bde6784890df0d91bccfb3f28d777d
+        cleanup:
+          - '*'
 
       - name: vulkan-headers
         buildsystem: simple
