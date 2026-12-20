@@ -151,8 +151,8 @@ modules:
         sources:
           - type: archive
             # renovate: datasource=github-tags depName=KhronosGroup/Vulkan-Headers versioning=loose extractVersion=^v(?<version>[\d.]+)$
-            url: https://github.com/KhronosGroup/Vulkan-Headers/archive/refs/tags/v1.4.335.tar.gz
-            sha256: 8ee39bee575bdccc1ecacd0bdb26f181841de35d7409a3eca468c6b622daa2f1
+            url: https://github.com/KhronosGroup/Vulkan-Headers/archive/refs/tags/v1.4.372.tar.gz
+            sha256: 836b7b577972bbc7b263a0f42471dae3763f73b1c9936c07995abf53daaaa182
         cleanup:
           - '*'
 
