@@ -10,8 +10,8 @@ config-opts:
 sources:
   - type: archive
     # renovate: datasource=gitlab-tags depName=libinput packageName=libinput/libinput versioning=loose extractVersion=^(?<version>\d+\.\d+\.\d+)$ registryUrl=https://gitlab.freedesktop.org shape=double
-    url: https://gitlab.freedesktop.org/libinput/libinput/-/archive/1.31.3/libinput-1.31.3.tar.gz
-    sha256: b6749bf6f1890f6631c0a70a027c35fec9d2e096a39f720548896e41474a9854
+    url: https://gitlab.freedesktop.org/libinput/libinput/-/archive/1.33.1/libinput-1.33.1.tar.gz
+    sha256: 53639c9cfb7b7d8f61fa9e8e15b741eae8d224e3b819d7aa9ebfd6efda1fec98
 cleanup:
   - /bin
   - /etc
