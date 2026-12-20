@@ -128,6 +128,7 @@ modules:
 
       - name: catch2
         buildsystem: cmake-ninja
+        builddir: true
         config-opts:
           - -DBUILD_SHARED_LIBS=OFF
           - -DCATCH_INSTALL_DOCS=OFF
