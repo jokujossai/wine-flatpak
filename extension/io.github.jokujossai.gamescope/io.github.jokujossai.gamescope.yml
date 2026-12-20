@@ -43,17 +43,24 @@ modules:
 
   - name: gamescope
     buildsystem: meson
+    build-options:
+      env:
+        # Meson's WSI compile check must see the extension headers before the SDK's.
+        CPLUS_INCLUDE_PATH: /app/extensions/gamescope/include
     config-opts:
       - -Dpipewire=enabled
       - -Dforce_fallback_for=stb,wlroots,libliftoff,vkroots
-      # Unit tests require catch2, which the runtime does not ship
-      - -Denable_tests=false
+      - -Denable_tests=true
+    run-tests: true
+    test-rule: ''
+    test-commands:
+      - meson test --no-rebuild --suite gamescope --print-errorlogs
     sources:
       - type: git
         # renovate: datasource=github-tags depName=ValveSoftware/gamescope versioning=loose extractVersion=^(?<version>[\d.]+)$
         url: https://github.com/ValveSoftware/gamescope.git
-        commit: 17baf4abd1ab3353fb705e4d0d023f84e870f7e8
-        tag: 3.16.25
+        commit: 87b52b06af91aaf5339264a437ea97f070793c7e
+        tag: 3.17.3
 
       - type: patch
         path: fix-process-cleanup.patch
@@ -118,6 +125,36 @@ modules:
           - /share
           - /lib/cmake
           - /lib/pkgconfig
+
+      - name: catch2
+        buildsystem: cmake-ninja
+        builddir: true
+        config-opts:
+          - -DBUILD_SHARED_LIBS=OFF
+          - -DPKGCONFIG_INSTALL_DIR:STRING=lib/pkgconfig
+          - -DCMAKE_INSTALL_LIBDIR:STRING=lib
+          - -DCATCH_INSTALL_DOCS=OFF
+          - -DCATCH_INSTALL_EXTRAS=OFF
+        sources:
+          - type: archive
+            # renovate: datasource=github-tags depName=catchorg/Catch2 versioning=loose extractVersion=^v(?<version>[\d.]+)$
+            url: https://github.com/catchorg/Catch2/archive/refs/tags/v3.16.1.tar.gz
+            sha256: d16bd1b8b2364918bd472cb216394acb93bde6784890df0d91bccfb3f28d777d
+        cleanup:
+          - '*'
+
+      - name: vulkan-headers
+        buildsystem: simple
+        build-commands:
+          - mkdir -p ${FLATPAK_DEST}/include
+          - cp -r include/vulkan include/vk_video ${FLATPAK_DEST}/include/
+        sources:
+          - type: archive
+            # renovate: datasource=github-tags depName=KhronosGroup/Vulkan-Headers versioning=loose extractVersion=^v(?<version>[\d.]+)$
+            url: https://github.com/KhronosGroup/Vulkan-Headers/archive/refs/tags/v1.4.335.tar.gz
+            sha256: 8ee39bee575bdccc1ecacd0bdb26f181841de35d7409a3eca468c6b622daa2f1
+        cleanup:
+          - '*'
 
   - name: metadata
     buildsystem: simple
