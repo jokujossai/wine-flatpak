@@ -43,6 +43,10 @@ modules:
 
   - name: gamescope
     buildsystem: meson
+    build-options:
+      env:
+        # Meson's WSI compile check must see the extension headers before the SDK's.
+        CPLUS_INCLUDE_PATH: /app/extensions/gamescope/include
     config-opts:
       - -Dpipewire=enabled
       - -Dforce_fallback_for=stb,wlroots,libliftoff,vkroots
@@ -118,6 +122,19 @@ modules:
           - /share
           - /lib/cmake
           - /lib/pkgconfig
+
+      - name: vulkan-headers
+        buildsystem: simple
+        build-commands:
+          - mkdir -p ${FLATPAK_DEST}/include
+          - cp -r include/vulkan include/vk_video ${FLATPAK_DEST}/include/
+        sources:
+          - type: archive
+            # renovate: datasource=github-tags depName=KhronosGroup/Vulkan-Headers versioning=loose extractVersion=^v(?<version>[\d.]+)$
+            url: https://github.com/KhronosGroup/Vulkan-Headers/archive/refs/tags/v1.4.335.tar.gz
+            sha256: 8ee39bee575bdccc1ecacd0bdb26f181841de35d7409a3eca468c6b622daa2f1
+        cleanup:
+          - '*'
 
   - name: metadata
     buildsystem: simple
