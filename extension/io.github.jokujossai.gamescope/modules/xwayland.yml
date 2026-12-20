@@ -56,8 +56,8 @@ modules:
     sources:
       - type: archive
         # renovate: datasource=custom.html depName=libXfont2 packageName=https://xorg.freedesktop.org/releases/individual/lib/ versioning=loose extractVersion=^libXfont2-(?<version>[\d.]+)\.tar\.xz$
-        url: https://xorg.freedesktop.org/releases/individual/lib/libXfont2-2.0.9.tar.xz
-        sha256: f042a370666815e7b941e9b7019024755bd1c6c2954afbfa515af378251799e2
+        url: https://xorg.freedesktop.org/releases/individual/lib/libXfont2-2.0.10.tar.xz
+        sha256: cef1f4ad9cd69f439bb1ac484bdc8f9d7f8e70215b92d8ca86b96e31513e5f9c
     cleanup:
       - /include
       - /lib/*.la
