@@ -1,10 +1,10 @@
 id: io.github.jokujossai.wine.base
-default-branch: '25.08'
+default-branch: '26.08'
 sdk: org.freedesktop.Sdk
 runtime: org.freedesktop.Platform
-runtime-version: &runtime-version '25.08'
+runtime-version: &runtime-version '26.08'
 x-gl-version: &gl-version '1.4'
-x-gl-versions: &gl-versions 25.08;25.08-extra;1.4
+x-gl-versions: &gl-versions 26.08;26.08-extra;1.4
 x-gl-merge-dirs: &gl-merge-dirs vulkan/icd.d;glvnd/egl_vendor.d;egl/egl_external_platform.d;OpenCL/vendors;lib/dri;lib/d3d;lib/gbm;vulkan/explicit_layer.d;vulkan/implicit_layer.d;vdpau
 finish-args:
   - --share=ipc
@@ -80,7 +80,7 @@ add-extensions:
 
   org.freedesktop.Platform.codecs_extra.i386:
     directory: lib/i386-linux-gnu/codecs-extra
-    version: 25.08-extra
+    version: 26.08-extra
     autodelete: false
     add-ld-path: lib
 

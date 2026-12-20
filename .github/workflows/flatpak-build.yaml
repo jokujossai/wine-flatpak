@@ -68,7 +68,7 @@ jobs:
       (needs.post-renovate.result == 'skipped' || needs.post-renovate.outputs.changes_detected == 'false')
     runs-on: ubuntu-latest
     container:
-      image: ghcr.io/flathub-infra/flatpak-github-actions:freedesktop-25.08
+      image: ghcr.io/flathub-infra/flatpak-github-actions:freedesktop-26.08
       options: --privileged
     steps:
       - name: Checkout
@@ -104,7 +104,7 @@ jobs:
         with:
           bundle: io.github.jokujossai.wine.base.flatpak
           manifest-path: base/io.github.jokujossai.wine.base/io.github.jokujossai.wine.base.yml
-          branch: '25.08'
+          branch: '26.08'
           gpg-sign: ${{ vars.GPG_KEY_ID }}
           build-bundle: ${{ github.ref_type == 'tag' }}
           cache: false
@@ -125,7 +125,7 @@ jobs:
       needs.build-base.result == 'success'
     runs-on: ubuntu-latest
     container:
-      image: ghcr.io/flathub-infra/flatpak-github-actions:freedesktop-25.08
+      image: ghcr.io/flathub-infra/flatpak-github-actions:freedesktop-26.08
       options: --privileged
     strategy:
       fail-fast: false
@@ -134,19 +134,19 @@ jobs:
           - name: wine-9
             id: io.github.jokujossai.wine.Version.wine-9
             manifest: wine/io.github.jokujossai.wine.Version.wine-9/io.github.jokujossai.wine.Version.wine-9.yml
-            branch: '25.08'
+            branch: '26.08'
           - name: wine-10
             id: io.github.jokujossai.wine.Version.wine-10
             manifest: wine/io.github.jokujossai.wine.Version.wine-10/io.github.jokujossai.wine.Version.wine-10.yml
-            branch: '25.08'
+            branch: '26.08'
           - name: wine-9-wow64
             id: io.github.jokujossai.wine.Version.wine-9-wow64
             manifest: wine/io.github.jokujossai.wine.Version.wine-9-wow64/io.github.jokujossai.wine.Version.wine-9-wow64.yml
-            branch: '25.08'
+            branch: '26.08'
           - name: wine-10-wow64
             id: io.github.jokujossai.wine.Version.wine-10-wow64
             manifest: wine/io.github.jokujossai.wine.Version.wine-10-wow64/io.github.jokujossai.wine.Version.wine-10-wow64.yml
-            branch: '25.08'
+            branch: '26.08'
           - name: gamescope
             id: io.github.jokujossai.gamescope
             manifest: extension/io.github.jokujossai.gamescope/io.github.jokujossai.gamescope.yml
@@ -205,14 +205,14 @@ jobs:
       - name: Install SDK extensions for Wine
         if: matrix.name == 'wine-9' || matrix.name == 'wine-10'
         run: |
-          flatpak install -y --noninteractive flathub org.freedesktop.Sdk.Compat.i386//25.08
-          flatpak install -y --noninteractive flathub org.freedesktop.Sdk.Extension.toolchain-i386//25.08
-          flatpak install -y --noninteractive flathub org.freedesktop.Sdk.Extension.mingw-w64//25.08
+          flatpak install -y --noninteractive flathub org.freedesktop.Sdk.Compat.i386//26.08
+          flatpak install -y --noninteractive flathub org.freedesktop.Sdk.Extension.toolchain-i386//26.08
+          flatpak install -y --noninteractive flathub org.freedesktop.Sdk.Extension.mingw-w64//26.08
 
       - name: Install SDK extensions for Wine WoW64
         if: matrix.name == 'wine-9-wow64' || matrix.name == 'wine-10-wow64'
         run: |
-          flatpak install -y --noninteractive flathub org.freedesktop.Sdk.Extension.mingw-w64//25.08
+          flatpak install -y --noninteractive flathub org.freedesktop.Sdk.Extension.mingw-w64//26.08
 
       - name: Restore build cache
         uses: actions/cache@v6
@@ -252,7 +252,7 @@ jobs:
       needs.build-components.result == 'success'
     runs-on: ubuntu-latest
     container:
-      image: ghcr.io/flathub-infra/flatpak-github-actions:freedesktop-25.08
+      image: ghcr.io/flathub-infra/flatpak-github-actions:freedesktop-26.08
       options: --privileged
     permissions:
       contents: read

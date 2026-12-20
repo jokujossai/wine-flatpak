@@ -1,8 +1,8 @@
 id: io.github.jokujossai.wine.support.mono93
 branch: stable
 runtime: io.github.jokujossai.wine.base
-runtime-version: '25.08'
-sdk: org.freedesktop.Sdk//25.08
+runtime-version: '26.08'
+sdk: org.freedesktop.Sdk//26.08
 build-extension: true
 separate-locales: false
 appstream-compose: false

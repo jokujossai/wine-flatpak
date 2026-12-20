@@ -1,7 +1,7 @@
 id: io.github.jokujossai.gamescope
 branch: stable
 runtime: io.github.jokujossai.wine.base
-runtime-version: '25.08'
+runtime-version: '26.08'
 sdk: org.freedesktop.Sdk
 build-extension: true
 separate-locales: false
