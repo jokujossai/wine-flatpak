@@ -11,7 +11,7 @@ Wine Flatpak Games - Custom packaging of Windows games using Wine and Flatpak, w
 ### Component Hierarchy
 
 ```
-org.freedesktop.Platform (25.08)
+org.freedesktop.Platform
     ↓ extends
 io.github.jokujossai.wine.base
     ↓ uses as base              ↓ mounts extensions
@@ -206,13 +206,15 @@ The `io.github.jokujossai.wine.support` extension point provides both Gecko and 
 
 ## Game Manifest Template
 
+Replace `<runtime-branch>` with the `runtime-version` in the [base manifest](base/io.github.jokujossai.wine.base/io.github.jokujossai.wine.base.yml). Use that value for both the game's Freedesktop runtime and its Wine base.
+
 ```yaml
 id: io.github.jokujossai.wine.{gamename}
 runtime: org.freedesktop.Platform
-runtime-version: '25.08'
+runtime-version: '<runtime-branch>'
 sdk: org.freedesktop.Sdk
 base: io.github.jokujossai.wine.base
-base-version: '25.08'
+base-version: '<runtime-branch>'
 
 command: entrypoint.sh
 
@@ -285,7 +287,7 @@ modules:
 
 ### Build fails
 1. Ensure components built in order (base → wine → extensions → games)
-2. Check runtime version matches: `25.08`
+2. Check that the game manifest’s `runtime-version` and `base-version` match the branch in the [base manifest](base/io.github.jokujossai.wine.base/io.github.jokujossai.wine.base.yml).
 3. Verify extension mount points created in build-commands
 
 ## Wine Prefix Locations

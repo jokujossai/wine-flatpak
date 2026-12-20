@@ -17,7 +17,7 @@ Custom Flatpak packaging system for Windows games using Wine. Uses a modular arc
 ### Modular Extension System
 
 ```
-org.freedesktop.Platform (25.08)
+org.freedesktop.Platform
     ↓ extends
 io.github.jokujossai.wine.base (custom base runtime)
     ↓ uses as base              ↓ mounts extensions
@@ -25,6 +25,10 @@ Game Flatpak                    io.github.jokujossai.wine.Version.wine-10
                                 io.github.jokujossai.gamescope
                                 io.github.jokujossai.wine.support (gecko, mono)
 ```
+
+### Freedesktop SDK branch
+
+The [base manifest](base/io.github.jokujossai.wine.base/io.github.jokujossai.wine.base.yml) declares the project's current Freedesktop branch in `runtime-version`. The Platform, SDK and SDK extensions use that branch. When Flathub publishes a new annual `freedesktop-YY.08` build image, Renovate proposes updating the manifests and the matching container tag in the [CI workflow](.github/workflows/flatpak-build.yaml) together.
 
 ### Components
 

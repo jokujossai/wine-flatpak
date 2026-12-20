@@ -35,22 +35,17 @@
   "customManagers": [
     {
       "customType": "regex",
-      "description": "Track the annual SDK branch from Flathub's published CI image tags across manifests, the workflow and build instructions.",
+      "description": "Track the annual SDK branch from Flathub's published CI image tags across Flatpak manifests and the build workflow.",
       "managerFilePatterns": [
         "/^(?:base|wine|extension|game)/[^/]+/io\\.github\\.[^/]+\\.yml$/",
-        ".github/workflows/flatpak-build.yaml",
-        "CLAUDE.md",
-        "PROJECT_SUMMARY.md",
-        "game/*/README.md"
+        ".github/workflows/flatpak-build.yaml"
       ],
       "matchStrings": [
         "(?:^|\\n) *(?:(?:default-)?branch|(?:runtime|base)-version): (?:&runtime-version )?'(?<currentValue>\\d{2}\\.08)'",
         "org\\.freedesktop\\.(?:Platform|Sdk)(?:\\.[\\w.-]+)?//(?<currentValue>\\d{2}\\.08)\\b",
         "ghcr\\.io/flathub-infra/flatpak-github-actions:freedesktop-(?<currentValue>\\d{2}\\.08)\\b",
         "x-gl-versions: &gl-versions (?<currentValue>\\d{2}\\.08);\\d{2}\\.08-extra;",
-        "(?:^|\\n) +version: (?<currentValue>\\d{2}\\.08)-extra\\b",
-        "org\\.freedesktop\\.Platform \\((?<currentValue>\\d{2}\\.08)\\)",
-        "Check runtime version matches: `(?<currentValue>\\d{2}\\.08)`"
+        "(?:^|\\n) +version: (?<currentValue>\\d{2}\\.08)-extra\\b"
       ],
       "depNameTemplate": "org.freedesktop.Sdk",
       "packageNameTemplate": "ghcr.io/flathub-infra/flatpak-github-actions",
