@@ -19,19 +19,16 @@ A 128x128 PNG icon for the application. You can:
 
 ## Building
 
-### Prerequisites
-```bash
-# Install required Flatpak runtimes and SDKs
-flatpak install flathub org.freedesktop.Platform//25.08
-flatpak install flathub org.freedesktop.Sdk//25.08
-flatpak install flathub org.freedesktop.Sdk.Compat.i386//25.08
-flatpak install flathub org.freedesktop.Sdk.Extension.toolchain-i386//25.08
-```
+### Build the Wine base and extension
 
-### Build Wine Extension First
+Run these commands from the Minesweeper directory with the Flathub remote configured. The [base manifest](../../base/io.github.jokujossai.wine.base/io.github.jokujossai.wine.base.yml) selects the Freedesktop SDK branch through `runtime-version` and lists the required SDK extensions. Flatpak Builder installs the matching dependencies from Flathub.
+
 ```bash
-cd ../../extension/io.github.jokujossai.wine-10
-flatpak-builder --user --install --force-clean build io.github.jokujossai.wine-10.yml
+cd ../../base/io.github.jokujossai.wine.base
+flatpak-builder --user --install --install-deps-from=flathub --force-clean build io.github.jokujossai.wine.base.yml
+
+cd ../../wine/io.github.jokujossai.wine.Version.wine-10
+flatpak-builder --user --install --force-clean build io.github.jokujossai.wine.Version.wine-10.yml
 ```
 
 ### Build Minesweeper
