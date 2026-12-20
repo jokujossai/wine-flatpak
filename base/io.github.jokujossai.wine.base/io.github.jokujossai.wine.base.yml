@@ -105,8 +105,8 @@ add-extensions:
   io.github.jokujossai.wine.Version:
     subdirectories: true
     directory: wine
-    version: '25.08'
-    versions: '25.08'
+    version: *runtime-version
+    versions: *runtime-version
     no-autodownload: true
     add-ld-path: lib
 
