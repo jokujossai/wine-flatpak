@@ -131,6 +131,8 @@ modules:
         builddir: true
         config-opts:
           - -DBUILD_SHARED_LIBS=OFF
+          - -DPKGCONFIG_INSTALL_DIR:STRING=lib/pkgconfig
+          - -DCMAKE_INSTALL_LIBDIR:STRING=lib
           - -DCATCH_INSTALL_DOCS=OFF
           - -DCATCH_INSTALL_EXTRAS=OFF
         sources:
