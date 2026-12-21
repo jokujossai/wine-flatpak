@@ -28,7 +28,7 @@ Game Flatpak                    io.github.jokujossai.wine.Version.wine-10
 
 ### Freedesktop SDK branch
 
-The [base manifest](base/io.github.jokujossai.wine.base/io.github.jokujossai.wine.base.yml) declares the project's current Freedesktop branch in `runtime-version`. The Platform, SDK and SDK extensions use that branch. When Flathub publishes a new annual `freedesktop-YY.08` build image, Renovate proposes updating the manifests and the matching container tag in the [CI workflow](.github/workflows/flatpak-build.yaml) together.
+The [build configuration](flatpak-build.json) lists the minimum and maximum supported annual SDK branches. Renovate tracks the newest Flathub build image for `maxSdk`. CI renders one manifest set per branch, builds it with the matching SDK image and publishes each component on that numbered branch.
 
 ### Components
 

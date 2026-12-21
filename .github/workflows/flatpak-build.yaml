@@ -61,18 +61,38 @@ jobs:
           commit_options: '--amend --no-edit'
           push_options: '--force'
 
-  build-base:
+  plan:
     needs: post-renovate
     if: >-
       always() && !cancelled() &&
       (needs.post-renovate.result == 'skipped' || needs.post-renovate.outputs.changes_detected == 'false')
     runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: plan
+        run: |
+          matrix=$(python3 scripts/flatpak-sdk.py plan)
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+
+  build-base:
+    needs: plan
+    if: always() && !cancelled() && needs.plan.result == 'success'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        sdk: ${{ fromJSON(needs.plan.outputs.matrix).branches }}
     container:
-      image: ghcr.io/flathub-infra/flatpak-github-actions:freedesktop-25.08
+      image: ghcr.io/flathub-infra/flatpak-github-actions:freedesktop-${{ matrix.sdk }}
       options: --privileged
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+
+      - name: Render SDK manifests
+        run: python3 scripts/flatpak-sdk.py render "${{ matrix.sdk }}"
 
       - name: Setup GPG
         env:
@@ -94,17 +114,18 @@ jobs:
             .flatpak-builder/ccache
             .flatpak-builder/checksums
             .flatpak-builder/CACHEDIR.TAG
-          key: flatpak-base-${{ hashFiles('base/io.github.jokujossai.wine.base/io.github.jokujossai.wine.base.yml') }}
+          key: flatpak-base-${{ matrix.sdk }}-${{ hashFiles('base/io.github.jokujossai.wine.base/io.github.jokujossai.wine.base.yml') }}
           restore-keys: |
-            flatpak-base-
+            flatpak-base-${{ matrix.sdk }}-
 
       - name: Build Base Runtime
         id: build-base
         uses: flatpak/flatpak-github-actions/flatpak-builder@master
         with:
-          bundle: io.github.jokujossai.wine.base.flatpak
-          manifest-path: base/io.github.jokujossai.wine.base/io.github.jokujossai.wine.base.yml
-          branch: '25.08'
+          bundle: io.github.jokujossai.wine.base-${{ matrix.sdk }}.flatpak
+          artifact-name: io.github.jokujossai.wine.base-${{ matrix.sdk }}.flatpak
+          manifest-path: .sdk-manifests/${{ matrix.sdk }}/base/io.github.jokujossai.wine.base/io.github.jokujossai.wine.base.yml
+          branch: ${{ matrix.sdk }}
           gpg-sign: ${{ vars.GPG_KEY_ID }}
           build-bundle: ${{ github.ref_type == 'tag' }}
           cache: false
@@ -112,12 +133,12 @@ jobs:
       - name: Upload base repo
         uses: actions/upload-artifact@v7
         with:
-          name: base-repo
+          name: base-${{ matrix.sdk }}-repo
           path: repo/
           retention-days: 1
 
   build-components:
-    needs: build-base
+    needs: [plan, build-base]
     # Explicit guard: the default success() condition also considers
     # transitive ancestors, so a skipped post-renovate would skip this job.
     if: >-
@@ -125,59 +146,19 @@ jobs:
       needs.build-base.result == 'success'
     runs-on: ubuntu-latest
     container:
-      image: ghcr.io/flathub-infra/flatpak-github-actions:freedesktop-25.08
+      image: ghcr.io/flathub-infra/flatpak-github-actions:freedesktop-${{ matrix.sdk }}
       options: --privileged
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - name: wine-9
-            id: io.github.jokujossai.wine.Version.wine-9
-            manifest: wine/io.github.jokujossai.wine.Version.wine-9/io.github.jokujossai.wine.Version.wine-9.yml
-            branch: '25.08'
-          - name: wine-10
-            id: io.github.jokujossai.wine.Version.wine-10
-            manifest: wine/io.github.jokujossai.wine.Version.wine-10/io.github.jokujossai.wine.Version.wine-10.yml
-            branch: '25.08'
-          - name: wine-9-wow64
-            id: io.github.jokujossai.wine.Version.wine-9-wow64
-            manifest: wine/io.github.jokujossai.wine.Version.wine-9-wow64/io.github.jokujossai.wine.Version.wine-9-wow64.yml
-            branch: '25.08'
-          - name: wine-10-wow64
-            id: io.github.jokujossai.wine.Version.wine-10-wow64
-            manifest: wine/io.github.jokujossai.wine.Version.wine-10-wow64/io.github.jokujossai.wine.Version.wine-10-wow64.yml
-            branch: '25.08'
-          - name: gamescope
-            id: io.github.jokujossai.gamescope
-            manifest: extension/io.github.jokujossai.gamescope/io.github.jokujossai.gamescope.yml
-            branch: stable
-          - name: gecko
-            id: io.github.jokujossai.wine.support.gecko
-            manifest: extension/io.github.jokujossai.wine.support.gecko/io.github.jokujossai.wine.support.gecko.yml
-            branch: stable
-          - name: mono81
-            id: io.github.jokujossai.wine.support.mono81
-            manifest: extension/io.github.jokujossai.wine.support.mono/io.github.jokujossai.wine.support.mono81.yml
-            branch: stable
-          - name: mono93
-            id: io.github.jokujossai.wine.support.mono93
-            manifest: extension/io.github.jokujossai.wine.support.mono/io.github.jokujossai.wine.support.mono93.yml
-            branch: stable
-          - name: mono103
-            id: io.github.jokujossai.wine.support.mono103
-            manifest: extension/io.github.jokujossai.wine.support.mono/io.github.jokujossai.wine.support.mono103.yml
-            branch: stable
-          - name: mono104
-            id: io.github.jokujossai.wine.support.mono104
-            manifest: extension/io.github.jokujossai.wine.support.mono/io.github.jokujossai.wine.support.mono104.yml
-            branch: stable
-          - name: minesweeper
-            id: io.github.jokujossai.wine.minesweeper
-            manifest: game/io.github.jokujossai.wine.minesweeper/io.github.jokujossai.wine.minesweeper.yml
-            branch: stable
+        sdk: ${{ fromJSON(needs.plan.outputs.matrix).branches }}
+        component: ${{ fromJSON(needs.plan.outputs.matrix).components }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+
+      - name: Render SDK manifests
+        run: python3 scripts/flatpak-sdk.py render "${{ matrix.sdk }}"
 
       - name: Setup GPG
         env:
@@ -194,25 +175,25 @@ jobs:
       - name: Download base repo
         uses: actions/download-artifact@v8
         with:
-          name: base-repo
+          name: base-${{ matrix.sdk }}-repo
           path: base-repo/
 
       - name: Install base runtime
         run: |
           flatpak remote-add --if-not-exists --no-gpg-verify base-repo base-repo
-          flatpak install -y --noninteractive base-repo io.github.jokujossai.wine.base
+          flatpak install -y --noninteractive base-repo io.github.jokujossai.wine.base//${{ matrix.sdk }}
 
       - name: Install SDK extensions for Wine
-        if: matrix.name == 'wine-9' || matrix.name == 'wine-10'
+        if: startsWith(matrix.component.id, 'io.github.jokujossai.wine.Version.') && !endsWith(matrix.component.id, '-wow64')
         run: |
-          flatpak install -y --noninteractive flathub org.freedesktop.Sdk.Compat.i386//25.08
-          flatpak install -y --noninteractive flathub org.freedesktop.Sdk.Extension.toolchain-i386//25.08
-          flatpak install -y --noninteractive flathub org.freedesktop.Sdk.Extension.mingw-w64//25.08
+          flatpak install -y --noninteractive flathub org.freedesktop.Sdk.Compat.i386//${{ matrix.sdk }}
+          flatpak install -y --noninteractive flathub org.freedesktop.Sdk.Extension.toolchain-i386//${{ matrix.sdk }}
+          flatpak install -y --noninteractive flathub org.freedesktop.Sdk.Extension.mingw-w64//${{ matrix.sdk }}
 
       - name: Install SDK extensions for Wine WoW64
-        if: matrix.name == 'wine-9-wow64' || matrix.name == 'wine-10-wow64'
+        if: endsWith(matrix.component.id, '-wow64')
         run: |
-          flatpak install -y --noninteractive flathub org.freedesktop.Sdk.Extension.mingw-w64//25.08
+          flatpak install -y --noninteractive flathub org.freedesktop.Sdk.Extension.mingw-w64//${{ matrix.sdk }}
 
       - name: Restore build cache
         uses: actions/cache@v6
@@ -222,17 +203,18 @@ jobs:
             .flatpak-builder/ccache
             .flatpak-builder/checksums
             .flatpak-builder/CACHEDIR.TAG
-          key: flatpak-${{ matrix.name }}-${{ hashFiles(matrix.manifest) }}
+          key: flatpak-${{ matrix.component.id }}-${{ matrix.sdk }}-${{ hashFiles(matrix.component.manifest) }}
           restore-keys: |
-            flatpak-${{ matrix.name }}-
+            flatpak-${{ matrix.component.id }}-${{ matrix.sdk }}-
 
-      - name: Build ${{ matrix.name }}
+      - name: Build ${{ matrix.component.id }} (${{ matrix.sdk }})
         id: build
         uses: flatpak/flatpak-github-actions/flatpak-builder@master
         with:
-          bundle: ${{ matrix.id }}.flatpak
-          manifest-path: ${{ matrix.manifest }}
-          branch: ${{ matrix.branch }}
+          bundle: ${{ matrix.component.id }}-${{ matrix.sdk }}.flatpak
+          artifact-name: ${{ matrix.component.id }}-${{ matrix.sdk }}.flatpak
+          manifest-path: .sdk-manifests/${{ matrix.sdk }}/${{ matrix.component.manifest }}
+          branch: ${{ matrix.sdk }}
           gpg-sign: ${{ vars.GPG_KEY_ID }}
           build-bundle: ${{ github.ref_type == 'tag' }}
           repository-name: base-repo
@@ -241,18 +223,18 @@ jobs:
       - name: Upload component repo
         uses: actions/upload-artifact@v7
         with:
-          name: ${{ matrix.name }}-repo
+          name: ${{ matrix.component.id }}-${{ matrix.sdk }}-repo
           path: repo/
           retention-days: 1
 
   assemble-repo:
-    needs: build-components
+    needs: [plan, build-components]
     if: >-
       always() && !cancelled() &&
       needs.build-components.result == 'success'
     runs-on: ubuntu-latest
     container:
-      image: ghcr.io/flathub-infra/flatpak-github-actions:freedesktop-25.08
+      image: ghcr.io/flathub-infra/flatpak-github-actions:freedesktop-${{ fromJSON(needs.plan.outputs.matrix).latest }}
       options: --privileged
     permissions:
       contents: read
@@ -295,6 +277,9 @@ jobs:
               ostree --repo=repo pull-local "$component_dir"
             fi
           done
+
+      - name: Verify published branches
+        run: python3 scripts/flatpak-sdk.py verify repo
 
       - name: Update repo
         env:

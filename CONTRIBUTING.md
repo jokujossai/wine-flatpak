@@ -18,6 +18,8 @@ Thank you for your interest in contributing to the Wine Flatpak Extensions proje
 4. Test thoroughly
 5. Submit a pull request
 
+For local builds, render your working tree with `python3 scripts/flatpak-sdk.py render` from the checkout root and run Flatpak Builder from the printed directory. List each published component in [flatpak-build.json](flatpak-build.json) to include it on every supported branch.
+
 ## Adding a New Game
 
 ### Steps

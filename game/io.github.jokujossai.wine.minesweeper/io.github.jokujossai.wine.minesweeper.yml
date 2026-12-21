@@ -1,9 +1,10 @@
 id: io.github.jokujossai.wine.minesweeper
+default-branch: 'SDK_BRANCH'
 runtime: org.freedesktop.Platform
-runtime-version: '25.08'
+runtime-version: 'SDK_BRANCH'
 sdk: org.freedesktop.Sdk
 base: io.github.jokujossai.wine.base
-base-version: '25.08'
+base-version: 'SDK_BRANCH'
 
 command: entrypoint.sh
 

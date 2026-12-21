@@ -10,20 +10,14 @@ sources:
     commit: b76e1ee79ac57d7aceb384f74518fc423265810c
 modules:
 
-  - name: 7zip
+  # Keep the extension's command paths while using 7-Zip from the Wine base.
+  - name: 7zip-links
     buildsystem: simple
-    subdir: CPP/7zip/Bundles/Alone2
     build-commands:
-      - make -j $FLATPAK_BUILDER_N_JOBS -f makefile.gcc
-      - install -Dm755 ./_o/7zz -t ${FLATPAK_DEST}/bin
-      - ln -s ${FLATPAK_DEST}/bin/7zz ${FLATPAK_DEST}/bin/7za
-      - ln -s ${FLATPAK_DEST}/bin/7zz ${FLATPAK_DEST}/bin/7z
-    sources:
-      - type: git
-        # renovate: datasource=github-tags depName=ip7z/7zip versioning=loose extractVersion=^(?<version>[\d.]+)$
-        url: https://github.com/ip7z/7zip.git
-        tag: '26.06'
-        commit: d3296e39e1f1f92c7b41c0c3848e65640428d42d
+      - mkdir -p ${FLATPAK_DEST}/bin
+      - ln -s /app/bin/7zz ${FLATPAK_DEST}/bin/7zz
+      - ln -s 7zz ${FLATPAK_DEST}/bin/7za
+      - ln -s 7zz ${FLATPAK_DEST}/bin/7z
 
   - name: cabextract
     # Built from the libmspack git checkout, which - unlike the cabextract.org.uk
