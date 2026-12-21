@@ -20,12 +20,15 @@ flatpak remote-add --if-not-exists wine-flatpak https://jokujossai.github.io/win
 ### Install a Game
 
 ```bash
-# Install minesweeper (includes required runtime and extensions)
-flatpak install wine-flatpak io.github.jokujossai.wine.minesweeper
+flatpak remote-ls --app --columns=application,branch wine-flatpak
+read -r -p "SDK branch to install: " sdk
+flatpak install wine-flatpak "io.github.jokujossai.wine.minesweeper//$sdk"
 
-# Run
-flatpak run io.github.jokujossai.wine.minesweeper
+# Run the installed branch
+flatpak run --branch="$sdk" io.github.jokujossai.wine.minesweeper
 ```
+
+Existing `stable` installations can switch by installing a numbered branch with the commands above. Both branches use the same application ID and Wine prefix.
 
 ### Available Components
 
@@ -46,9 +49,14 @@ flatpak run io.github.jokujossai.wine.minesweeper
 
 ## Building from Source
 
+The [build configuration](flatpak-build.json) defines the inclusive range of annual SDK branches. Maintainers set `minSdk` and Renovate updates `maxSdk`. CI builds and publishes the base, extensions and game on each numbered branch.
+
+From the checkout root, run `python3 scripts/flatpak-sdk.py plan` to see the matrix. The following commands build the newest branch. Pass a supported branch to `render` to build that version instead. Edit the source manifests in the checkout and re-render after changes.
+
 ### Build Components (in order)
 
 ```bash
+cd "$(python3 scripts/flatpak-sdk.py render)"
 # 1. Base runtime
 cd base/io.github.jokujossai.wine.base
 flatpak-builder --user --install --force-clean build io.github.jokujossai.wine.base.yml
@@ -65,7 +73,7 @@ flatpak-builder --user --install --force-clean build io.github.jokujossai.gamesc
 ### Build and Run a Game
 
 ```bash
-cd game/io.github.jokujossai.wine.minesweeper
+cd ../../game/io.github.jokujossai.wine.minesweeper
 flatpak-builder --user --install --force-clean build io.github.jokujossai.wine.minesweeper.yml
 flatpak run io.github.jokujossai.wine.minesweeper
 ```

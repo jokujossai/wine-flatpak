@@ -119,6 +119,7 @@ Example (minesweeper backs up registry high scores to `/var/data/winmine-backup.
 
 ### Build Order (Required)
 ```bash
+cd "$(python3 scripts/flatpak-sdk.py render)"
 # 1. Build base runtime first
 cd base/io.github.jokujossai.wine.base
 flatpak-builder --user --install --force-clean build io.github.jokujossai.wine.base.yml
@@ -206,15 +207,16 @@ The `io.github.jokujossai.wine.support` extension point provides both Gecko and 
 
 ## Game Manifest Template
 
-Replace `<runtime-branch>` with the `runtime-version` in the [base manifest](base/io.github.jokujossai.wine.base/io.github.jokujossai.wine.base.yml). Use that value for both the game's Freedesktop runtime and its Wine base.
+Use the literal `SDK_BRANCH` token for the export branch, runtime and base. The renderer fills it from the [supported SDK range](flatpak-build.json).
 
 ```yaml
 id: io.github.jokujossai.wine.{gamename}
 runtime: org.freedesktop.Platform
-runtime-version: '<runtime-branch>'
+default-branch: 'SDK_BRANCH'
+runtime-version: 'SDK_BRANCH'
 sdk: org.freedesktop.Sdk
 base: io.github.jokujossai.wine.base
-base-version: '<runtime-branch>'
+base-version: 'SDK_BRANCH'
 
 command: entrypoint.sh
 
@@ -287,7 +289,7 @@ modules:
 
 ### Build fails
 1. Ensure components built in order (base → wine → extensions → games)
-2. Check that the game manifest’s `runtime-version` and `base-version` match the branch in the [base manifest](base/io.github.jokujossai.wine.base/io.github.jokujossai.wine.base.yml).
+2. Check that the game manifest’s `runtime-version` and `base-version` match the selected branch in the rendered base and game manifests.
 3. Verify extension mount points created in build-commands
 
 ## Wine Prefix Locations

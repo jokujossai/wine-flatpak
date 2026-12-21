@@ -1,10 +1,10 @@
 id: io.github.jokujossai.wine.base
-default-branch: '25.08'
+default-branch: 'SDK_BRANCH'
 sdk: org.freedesktop.Sdk
 runtime: org.freedesktop.Platform
-runtime-version: &runtime-version '25.08'
+runtime-version: &runtime-version 'SDK_BRANCH'
 x-gl-version: &gl-version '1.4'
-x-gl-versions: &gl-versions 25.08;25.08-extra;1.4
+x-gl-versions: &gl-versions SDK_BRANCH;SDK_BRANCH-extra;1.4
 x-gl-merge-dirs: &gl-merge-dirs vulkan/icd.d;glvnd/egl_vendor.d;egl/egl_external_platform.d;OpenCL/vendors;lib/dri;lib/d3d;lib/gbm;vulkan/explicit_layer.d;vulkan/implicit_layer.d;vdpau
 finish-args:
   - --share=ipc
@@ -80,26 +80,26 @@ add-extensions:
 
   org.freedesktop.Platform.codecs_extra.i386:
     directory: lib/i386-linux-gnu/codecs-extra
-    version: 25.08-extra
+    version: SDK_BRANCH-extra
     autodelete: false
     add-ld-path: lib
 
   io.github.jokujossai.wine.support:
     subdirectories: true
     directory: share/wine/support
-    version: stable
+    version: *runtime-version
     no-autodownload: true
     merge-dirs: gecko;mono
 
   io.github.jokujossai.gamescope:
     directory: extensions/gamescope
-    version: stable
+    version: *runtime-version
     add-ld-path: lib
     no-autodownload: true
 
   io.github.jokujossai.dxwnd:
     directory: share/wine/extensions/dxwnd
-    version: stable
+    version: *runtime-version
     no-autodownload: true
 
   io.github.jokujossai.wine.Version:

@@ -33,3 +33,6 @@ external_games/
 
 # Wine files
 *.reg
+
+# Per-SDK copies of manifests and their relative sources
+/.sdk-manifests/

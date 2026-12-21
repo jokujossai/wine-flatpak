@@ -11,17 +11,6 @@
       "pinDigests": false
     },
     {
-      "description": "The SDK regex manager already updates this CI image with the manifests.",
-      "matchManagers": ["github-actions"],
-      "matchPackageNames": ["ghcr.io/flathub-infra/flatpak-github-actions"],
-      "enabled": false
-    },
-    {
-      "description": "7-Zip source build (winetricks) and Linux binary (base runtime) track the same upstream release",
-      "matchDepNames": ["ip7z/7zip", "7zip-linux"],
-      "groupName": "7zip"
-    },
-    {
       "description": "Xorg tarballs numbered X.0.99.90N are release candidates for X.1.0 (e.g. 24.0.99.901 preceded 24.1.0). The custom.html datasource has no notion of stability, so filter them out here.",
       "matchDepNames": ["xwayland"],
       "allowedVersions": "!/\\.99\\./"
@@ -35,17 +24,10 @@
   "customManagers": [
     {
       "customType": "regex",
-      "description": "Track the annual SDK branch from Flathub's published CI image tags across Flatpak manifests and the build workflow.",
-      "managerFilePatterns": [
-        "/^(?:base|wine|extension|game)/[^/]+/io\\.github\\.[^/]+\\.yml$/",
-        ".github/workflows/flatpak-build.yaml"
-      ],
+      "description": "Track the newest supported annual Freedesktop SDK from Flathub's CI images.",
+      "managerFilePatterns": ["flatpak-build.json"],
       "matchStrings": [
-        "(?:^|\\n) *(?:(?:default-)?branch|(?:runtime|base)-version): (?:&runtime-version )?'(?<currentValue>\\d{2}\\.08)'",
-        "org\\.freedesktop\\.(?:Platform|Sdk)(?:\\.[\\w.-]+)?//(?<currentValue>\\d{2}\\.08)\\b",
-        "ghcr\\.io/flathub-infra/flatpak-github-actions:freedesktop-(?<currentValue>\\d{2}\\.08)\\b",
-        "x-gl-versions: &gl-versions (?<currentValue>\\d{2}\\.08);\\d{2}\\.08-extra;",
-        "(?:^|\\n) +version: (?<currentValue>\\d{2}\\.08)-extra\\b"
+        "\"maxSdk\": *\"(?<currentValue>\\d{2}\\.08)\""
       ],
       "depNameTemplate": "org.freedesktop.Sdk",
       "packageNameTemplate": "ghcr.io/flathub-infra/flatpak-github-actions",

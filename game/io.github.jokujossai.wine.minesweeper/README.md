@@ -21,10 +21,11 @@ A 128x128 PNG icon for the application. You can:
 
 ### Build the Wine base and extension
 
-Run these commands from the Minesweeper directory with the Flathub remote configured. The [base manifest](../../base/io.github.jokujossai.wine.base/io.github.jokujossai.wine.base.yml) selects the Freedesktop SDK branch through `runtime-version` and lists the required SDK extensions. Flatpak Builder installs the matching dependencies from Flathub.
+Start in the checkout root with the Flathub remote configured. The renderer selects the latest branch in the [build configuration](../../flatpak-build.json), or accepts a branch as its argument. Flatpak Builder installs the dependencies declared in the rendered base manifest.
 
 ```bash
-cd ../../base/io.github.jokujossai.wine.base
+cd "$(python3 scripts/flatpak-sdk.py render)"
+cd base/io.github.jokujossai.wine.base
 flatpak-builder --user --install --install-deps-from=flathub --force-clean build io.github.jokujossai.wine.base.yml
 
 cd ../../wine/io.github.jokujossai.wine.Version.wine-10

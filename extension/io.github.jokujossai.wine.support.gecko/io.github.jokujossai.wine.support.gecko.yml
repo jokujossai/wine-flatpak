@@ -1,8 +1,8 @@
 id: io.github.jokujossai.wine.support.gecko
-branch: stable
+branch: 'SDK_BRANCH'
 runtime: io.github.jokujossai.wine.base
-runtime-version: '25.08'
-sdk: org.freedesktop.Sdk//25.08
+runtime-version: 'SDK_BRANCH'
+sdk: org.freedesktop.Sdk//SDK_BRANCH
 build-extension: true
 separate-locales: false
 appstream-compose: false
