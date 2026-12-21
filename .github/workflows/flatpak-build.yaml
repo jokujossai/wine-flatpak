@@ -7,6 +7,7 @@ on:
       - "v*"
   pull_request:
     branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
 
 concurrency:
@@ -21,7 +22,7 @@ jobs:
   # second run - no longer authored by renovate[bot] - performs the build.
   post-renovate:
     runs-on: ubuntu-latest
-    if: github.event_name == 'pull_request' && github.actor == 'renovate[bot]'
+    if: github.event_name == 'pull_request' && github.event.action != 'ready_for_review' && github.actor == 'renovate[bot]'
     outputs:
       changes_detected: ${{ steps.commit.outputs.changes_detected }}
     steps:
@@ -63,8 +64,11 @@ jobs:
 
   plan:
     needs: post-renovate
+    # Resume the full matrix when the ARM64 probe PR is marked ready for review.
     if: >-
       always() && !cancelled() &&
+      ((github.event.pull_request.number == 127 && !github.event.pull_request.draft) ||
+       (github.event.pull_request.number != 127 && github.event.action != 'ready_for_review')) &&
       (needs.post-renovate.result == 'skipped' || needs.post-renovate.outputs.changes_detected == 'false')
     runs-on: ubuntu-latest
     outputs:
