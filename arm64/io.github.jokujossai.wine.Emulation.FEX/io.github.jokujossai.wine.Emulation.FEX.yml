@@ -11,7 +11,7 @@ modules:
     only-arches: [aarch64]
     buildsystem: simple
     build-commands:
-      - tar -xf dlls.tar libarm64ecfex.dll
+      - tar --no-same-owner -xf dlls.tar libarm64ecfex.dll
       - install -Dm644 libarm64ecfex.dll -t ${FLATPAK_DEST}/
     sources:
       - type: file
