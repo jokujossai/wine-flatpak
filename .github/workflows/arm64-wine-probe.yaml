@@ -5,6 +5,12 @@ on:
     paths:
       - .github/workflows/arm64-wine-probe.yaml
       - tests/arm64-wine/**
+      - arm64/**
+      - base/io.github.jokujossai.wine.base/arm64-fex.yml
+      - base/io.github.jokujossai.wine.base/wine-arm64
+      - base/io.github.jokujossai.wine.base/io.github.jokujossai.wine.base.yml
+      - flatpak-build.json
+      - scripts/flatpak-sdk.py
       - wine/io.github.jokujossai.wine.Version.wine-10-wow64/*.yml
   workflow_dispatch:
 
@@ -28,4 +34,17 @@ jobs:
           sudo apt-get install -y bison flex gcc g++ make pkg-config libx11-dev libxext-dev libxrender-dev libfreetype-dev python3-yaml xvfb xauth
 
       - name: Build ARM64X Wine and run both Windows executables
+        env:
+          FLATPAK_PROBE_INPUT: ${{ runner.temp }}/arm64-input
         run: xvfb-run -a bash tests/arm64-wine/probe.sh
+
+      - name: Install, exercise and remove the optional FEX Flatpak extension
+        run: |
+          branch=$(jq -r .minSdk flatpak-build.json)
+          python3 scripts/flatpak-sdk.py render "$branch"
+          /usr/bin/python3 tests/arm64-wine/flatpak-fixture.py ".sdk-manifests/$branch" "$RUNNER_TEMP/arm64-input"
+          docker run --rm --privileged \
+            -v "$RUNNER_TEMP/arm64-input:/fixture:ro" \
+            -v "$PWD/tests/arm64-wine/flatpak.sh:/flatpak-probe.sh:ro" \
+            "ghcr.io/flathub-infra/flatpak-github-actions:freedesktop-$branch" \
+            dbus-run-session -- bash /flatpak-probe.sh "$branch"

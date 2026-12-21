@@ -56,11 +56,26 @@ run_probe() {
 timeout 120s wineboot --init
 run_probe aarch64 'ARM64 probe passed'
 
-# Use only the emulator DLL from the pinned upstream binary release.
-download https://github.com/AndreRH/hangover/releases/download/hangover-10.18/hangover_10.18_dlls.tar \
-    0b9685bf823435b4e7f8fdac1b0c867e52304f00a121998840e41dceb60e8f64 fex.tar
+# Exercise the exact DLL packaged by the Flatpak extension.
+fex_id=io.github.jokujossai.wine.Emulation.FEX
+read -r fex_url fex_sha < <(/usr/bin/python3 - "$repo/arm64/$fex_id/$fex_id.yml" <<'PY'
+import sys
+import yaml
+
+with open(sys.argv[1]) as manifest:
+    source, = yaml.safe_load(manifest)["modules"][0]["sources"]
+print(source["url"], source["sha256"])
+PY
+)
+download "$fex_url" "$fex_sha" fex.tar
 tar -xf fex.tar -C "$WINEPREFIX/drive_c/windows/system32" libarm64ecfex.dll
 timeout 90s wine reg add 'HKLM\Software\Microsoft\Wow64\amd64' /ve /t REG_SZ /d libarm64ecfex.dll /f
 run_probe x86_64 'x86_64 probe passed'
 run_probe aarch64 'ARM64 probe passed'
 timeout 90s wineserver -w
+
+if [[ -n ${FLATPAK_PROBE_INPUT:-} ]]; then
+    mkdir -p "$FLATPAK_PROBE_INPUT/files/wine" "$FLATPAK_PROBE_INPUT/files/tests"
+    mv install "$FLATPAK_PROBE_INPUT/files/wine/wine-10-arm64"
+    cp aarch64.exe x86_64.exe "$FLATPAK_PROBE_INPUT/files/tests/"
+fi

@@ -1,0 +1,20 @@
+id: io.github.jokujossai.wine.Emulation.FEX
+branch: 'SDK_BRANCH'
+runtime: io.github.jokujossai.wine.base
+runtime-version: 'SDK_BRANCH'
+sdk: org.freedesktop.Sdk//SDK_BRANCH
+build-extension: true
+separate-locales: false
+appstream-compose: false
+modules:
+  - name: arm64ec-fex
+    only-arches: [aarch64]
+    buildsystem: simple
+    build-commands:
+      - tar -xf dlls.tar libarm64ecfex.dll
+      - install -Dm644 libarm64ecfex.dll -t ${FLATPAK_DEST}/
+    sources:
+      - type: file
+        url: https://github.com/AndreRH/hangover/releases/download/hangover-10.18/hangover_10.18_dlls.tar
+        sha256: 0b9685bf823435b4e7f8fdac1b0c867e52304f00a121998840e41dceb60e8f64
+        dest-filename: dlls.tar

@@ -1,0 +1,32 @@
+#!/bin/bash
+set -eu
+
+wine=/app/wine/wine-10-arm64/bin/wine
+fex=/app/extensions/fex/libarm64ecfex.dll
+system32=${WINEPREFIX:-$HOME/.wine}/drive_c/windows/system32
+# Wine's ARM64EC loader looks for xtajit64.dll by default. Keep the DLL
+# on the extension mount so uninstalling FEX also disables it in old prefixes.
+emulator=$system32/xtajit64.dll
+if [[ -f $fex && ! -e $emulator && ! -L $emulator ]]; then
+    if [[ ! -d $system32 ]]; then
+        "$wine" wineboot.exe --init
+    fi
+    ln -sT "$fex" "$emulator" || [[ -e $emulator || -L $emulator ]]
+fi
+
+if "$wine" "$@"; then
+    exit 0
+else
+    status=$?
+fi
+if [[ ! -f $fex && -f ${1:-} ]]; then
+    # Read the PE header offset and IMAGE_FILE_MACHINE_AMD64 (0x8664).
+    offset=$(od -An -tu4 -j60 -N4 -- "$1" 2>/dev/null) || offset=
+    if [[ $offset =~ [0-9]+ ]]; then
+        signature=$(od -An -tx1 -j "$((offset))" -N6 -- "$1" 2>/dev/null) || signature=
+        if [[ ${signature// /} == 504500006486 ]]; then
+            echo 'For x86-64 Windows programs install io.github.jokujossai.wine.Emulation.FEX for the same Flatpak branch.' >&2
+        fi
+    fi
+fi
+exit "$status"

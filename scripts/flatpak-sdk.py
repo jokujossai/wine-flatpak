@@ -10,7 +10,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 BASE_ID = "io.github.jokujossai.wine.base"
-SOURCE_DIRS = ("base", "extension", "game", "wine")
+SOURCE_DIRS = ("arm64", "base", "extension", "game", "wine")
 
 
 def source_files():
@@ -34,7 +34,7 @@ def build_plan():
     components = [
         {"id": path.stem, "manifest": path.as_posix()}
         for path in source_files()
-        if path.parts[0] != "base" and is_manifest(path)
+        if path.parts[0] in ("extension", "game", "wine") and is_manifest(path)
     ]
     return {"branches": branches, "latest": last, "components": components}
 
