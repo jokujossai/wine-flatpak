@@ -4,13 +4,14 @@ set -eu
 wine=/app/wine/wine-10-arm64/bin/wine
 fex=/app/extensions/fex/libarm64ecfex.dll
 system32=${WINEPREFIX:-$HOME/.wine}/drive_c/windows/system32
-# Wine's ARM64EC loader looks for xtajit64.dll by default. Keep the DLL
-# on the extension mount so uninstalling FEX also disables it in old prefixes.
-emulator=$system32/xtajit64.dll
+# Keep the DLL on the extension mount so removal also disables it in old
+# prefixes. Wine's default xtajit64.dll is a stub in Wine 10.20.
+emulator=$system32/libarm64ecfex.dll
 if [[ -f $fex && ! -e $emulator && ! -L $emulator ]]; then
     if [[ ! -d $system32 ]]; then
         "$wine" wineboot.exe --init
     fi
+    "$wine" reg.exe add 'HKLM\Software\Microsoft\Wow64\amd64' /ve /t REG_SZ /d libarm64ecfex.dll /f >/dev/null
     ln -sT "$fex" "$emulator" || [[ -e $emulator || -L $emulator ]]
 fi
 
