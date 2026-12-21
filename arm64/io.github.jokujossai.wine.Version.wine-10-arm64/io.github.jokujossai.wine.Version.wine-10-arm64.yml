@@ -1,0 +1,34 @@
+id: io.github.jokujossai.wine.Version.wine-10-arm64
+branch: 'SDK_BRANCH'
+runtime: io.github.jokujossai.wine.base
+runtime-version: 'SDK_BRANCH'
+sdk: org.freedesktop.Sdk//SDK_BRANCH
+build-extension: true
+separate-locales: false
+appstream-compose: false
+build-options:
+  prefix: /app/wine/wine-10-arm64
+
+modules:
+  - name: wine
+    only-arches: [aarch64]
+    build-options:
+      prepend-path: /run/build/wine/llvm-mingw/bin
+    config-opts:
+      - --enable-archs=arm64ec,aarch64
+      - --with-mingw=clang
+      - --disable-tests
+    make-install-args:
+      - LDCONFIG=/bin/true
+      - UPDATE_DESKTOP_DATABASE=/bin/true
+    post-install:
+      - ln -sf /app/share/wine/support/gecko ${FLATPAK_DEST}/share/wine/gecko
+      - ln -sf /app/share/wine/support/mono ${FLATPAK_DEST}/share/wine/mono
+    sources:
+      - ../../wine/modules/wine-10-source.yml
+      - type: archive
+        url: https://github.com/mstorsjo/llvm-mingw/releases/download/20251021/llvm-mingw-20251021-ucrt-ubuntu-22.04-aarch64.tar.xz
+        sha256: 50fa37549333a68558eea03dcd919df48a6a8b19798147b863e3b921dfd69a85
+        dest: llvm-mingw
+
+  - ../../wine/modules/winetricks.yml

@@ -83,13 +83,13 @@
         "/^(?:base|wine|extension|game)/.*\\.yml$/"
       ],
       "matchStrings": [
-        "url: https://github\\.com/ip7z/7zip/releases/download/(?<currentValue>[\\d.]+)/7z\\d+-linux-x64\\.tar\\.xz\\n"
+        "url: https://github\\.com/ip7z/7zip/releases/download/(?<currentValue>[\\d.]+)/7z\\d+-linux-(?<depType>x64|arm64)\\.tar\\.xz\\n"
       ],
       "depNameTemplate": "7zip-linux",
       "packageNameTemplate": "ip7z/7zip",
       "datasourceTemplate": "github-releases",
       "versioningTemplate": "loose",
-      "autoReplaceStringTemplate": "url: https://github.com/ip7z/7zip/releases/download/{{{newValue}}}/7z{{replace '\\.' '' newValue}}-linux-x64.tar.xz\n"
+      "autoReplaceStringTemplate": "url: https://github.com/ip7z/7zip/releases/download/{{{newValue}}}/7z{{replace '\\.' '' newValue}}-linux-{{{depType}}}.tar.xz\n"
     },
     {
       "customType": "regex",

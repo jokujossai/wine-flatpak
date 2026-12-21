@@ -39,15 +39,37 @@ def build_plan():
     return {"branches": branches, "latest": last, "components": components}
 
 
-def render(branch):
+def arm64_base(manifest):
+    import yaml
+
+    base = yaml.safe_load(manifest)
+    # These manifest-wide settings have no Flatpak Builder architecture selector.
+    base["sdk-extensions"] = [name for name in base["sdk-extensions"] if name not in {
+        "org.freedesktop.Sdk.Compat.i386", "org.freedesktop.Sdk.Extension.toolchain-i386",
+        "org.freedesktop.Sdk.Extension.mingw-w64",
+    }]
+    base["add-extensions"] = {name: point for name, point in base["add-extensions"].items()
+                              if ".i386" not in name and not name.startswith("org.freedesktop.Platform.GL32")}
+    base["finish-args"] = [arg for arg in base["finish-args"]
+                           if not arg.startswith("--env=GST_PLUGIN_SYSTEM_PATH=")]
+    base["command"] = "wine"
+    return yaml.safe_dump(base, sort_keys=False)
+
+
+def render(branch, arch):
     # Copy manifest inputs together so relative module, patch and script paths still work.
     output = ROOT / ".sdk-manifests" / branch
+    if arch == "aarch64":
+        output /= arch
     for path in source_files():
         source = ROOT / path
         target = output / path
         target.parent.mkdir(parents=True, exist_ok=True)
         if is_manifest(path):
-            target.write_text(source.read_text().replace("SDK_BRANCH", branch))
+            manifest = source.read_text().replace("SDK_BRANCH", branch)
+            if arch == "aarch64" and path.stem == BASE_ID:
+                manifest = arm64_base(manifest)
+            target.write_text(manifest)
         else:
             shutil.copy2(source, target)
     print(output)
@@ -90,7 +112,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("plan")
-    commands.add_parser("render").add_argument("branch", nargs="?", help="defaults to maxSdk")
+    renderer = commands.add_parser("render")
+    renderer.add_argument("branch", nargs="?", help="defaults to maxSdk")
+    renderer.add_argument("--arch", choices=("x86_64", "aarch64"), default="x86_64")
     commands.add_parser("verify").add_argument("repo")
     args = parser.parse_args()
     plan = build_plan()
@@ -100,7 +124,7 @@ def main():
         branch = args.branch or plan["latest"]
         if branch not in plan["branches"]:
             parser.error(f"Choose a supported branch: {', '.join(plan['branches'])}")
-        render(branch)
+        render(branch, args.arch)
     else:
         verify(args.repo, plan)
 
