@@ -18,7 +18,7 @@ Thank you for your interest in contributing to the Wine Flatpak Extensions proje
 4. Test thoroughly
 5. Submit a pull request
 
-For local builds, render your working tree with `python3 scripts/flatpak-sdk.py render` from the checkout root and run Flatpak Builder from the printed directory. List each published component in [flatpak-build.json](flatpak-build.json) to include it on every supported branch.
+For local builds, render your working tree with `python3 scripts/flatpak-sdk.py render` from the checkout root and run Flatpak Builder from the printed directory. CI discovers component manifests named `<app-id>.yml` in the `io.github.*` package directories under `wine/`, `extension/` and `game/`. Each manifest in a shared directory, such as Wine Mono, gets its own matrix entry. Run `python3 scripts/flatpak-sdk.py plan` to see the components for your checkout.
 
 ## Adding a New Game
 

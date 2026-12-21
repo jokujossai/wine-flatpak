@@ -1,17 +1,4 @@
 {
   "minSdk": "25.08",
-  "maxSdk": "26.08",
-  "components": [
-    "wine/io.github.jokujossai.wine.Version.wine-9/io.github.jokujossai.wine.Version.wine-9.yml",
-    "wine/io.github.jokujossai.wine.Version.wine-10/io.github.jokujossai.wine.Version.wine-10.yml",
-    "wine/io.github.jokujossai.wine.Version.wine-9-wow64/io.github.jokujossai.wine.Version.wine-9-wow64.yml",
-    "wine/io.github.jokujossai.wine.Version.wine-10-wow64/io.github.jokujossai.wine.Version.wine-10-wow64.yml",
-    "extension/io.github.jokujossai.gamescope/io.github.jokujossai.gamescope.yml",
-    "extension/io.github.jokujossai.wine.support.gecko/io.github.jokujossai.wine.support.gecko.yml",
-    "extension/io.github.jokujossai.wine.support.mono/io.github.jokujossai.wine.support.mono81.yml",
-    "extension/io.github.jokujossai.wine.support.mono/io.github.jokujossai.wine.support.mono93.yml",
-    "extension/io.github.jokujossai.wine.support.mono/io.github.jokujossai.wine.support.mono103.yml",
-    "extension/io.github.jokujossai.wine.support.mono/io.github.jokujossai.wine.support.mono104.yml",
-    "game/io.github.jokujossai.wine.minesweeper/io.github.jokujossai.wine.minesweeper.yml"
-  ]
+  "maxSdk": "26.08"
 }

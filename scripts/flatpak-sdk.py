@@ -13,30 +13,40 @@ BASE_ID = "io.github.jokujossai.wine.base"
 SOURCE_DIRS = ("base", "extension", "game", "wine")
 
 
+def source_files():
+    paths = subprocess.check_output(
+        ["git", "-c", f"safe.directory={ROOT}", "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", *SOURCE_DIRS],
+        cwd=ROOT,
+    ).decode().split("\0")
+    return sorted(Path(name) for name in paths if name and (ROOT / name).is_file())
+
+
+def is_manifest(path):
+    return len(path.parts) == 3 and path.match("io.github.*/io.github.*.yml")
+
+
 def build_plan():
     config = json.loads((ROOT / "flatpak-build.json").read_text())
     first, last = config["minSdk"], config["maxSdk"]
     if not all(re.fullmatch(r"[0-9]{2}\.08", value) for value in (first, last)) or first > last:
         raise ValueError("Expected an inclusive minSdk..maxSdk range of YY.08 branches")
     branches = [f"{year:02d}.08" for year in range(int(first[:2]), int(last[:2]) + 1)]
-    components = [{"id": Path(path).stem, "manifest": path} for path in config["components"]]
+    components = [
+        {"id": path.stem, "manifest": path.as_posix()}
+        for path in source_files()
+        if path.parts[0] != "base" and is_manifest(path)
+    ]
     return {"branches": branches, "latest": last, "components": components}
 
 
 def render(branch):
     # Copy manifest inputs together so relative module, patch and script paths still work.
     output = ROOT / ".sdk-manifests" / branch
-    paths = subprocess.check_output(
-        ["git", "-c", f"safe.directory={ROOT}", "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", *SOURCE_DIRS],
-        cwd=ROOT,
-    ).decode().split("\0")
-    for name in filter(None, paths):
-        source = ROOT / name
-        if not source.is_file():
-            continue
-        target = output / name
+    for path in source_files():
+        source = ROOT / path
+        target = output / path
         target.parent.mkdir(parents=True, exist_ok=True)
-        if source.match("*/io.github.*.yml"):
+        if is_manifest(path):
             target.write_text(source.read_text().replace("SDK_BRANCH", branch))
         else:
             shutil.copy2(source, target)
