@@ -7,7 +7,6 @@ on:
       - "v*"
   pull_request:
     branches: [main]
-    types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
 
 concurrency:
@@ -21,8 +20,8 @@ jobs:
   # force-push (made with the app token) retriggers this workflow, and that
   # second run - no longer authored by renovate[bot] - performs the build.
   post-renovate:
-    runs-on: ubuntu-latest
-    if: github.event_name == 'pull_request' && github.event.action != 'ready_for_review' && github.actor == 'renovate[bot]'
+    runs-on: ubuntu-24.04-arm
+    if: github.event_name == 'pull_request' && github.actor == 'renovate[bot]'
     outputs:
       changes_detected: ${{ steps.commit.outputs.changes_detected }}
     steps:
@@ -66,18 +65,26 @@ jobs:
     needs: post-renovate
     if: >-
       always() && !cancelled() &&
-      (github.event.action != 'ready_for_review' || github.event.pull_request.number == 127) &&
       (needs.post-renovate.result == 'skipped' || needs.post-renovate.outputs.changes_detected == 'false')
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04-arm
     outputs:
       matrix: ${{ steps.plan.outputs.matrix }}
-      arm_only: ${{ github.event_name == 'pull_request' && github.event.pull_request.number == 127 && github.event.pull_request.draft }}
     steps:
       - uses: actions/checkout@v7
       - id: plan
         run: |
           matrix=$(python3 scripts/flatpak-sdk.py plan)
           echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+
+      - name: Compile Windows test programs for both architectures
+        run: bash tests/arm64-wine/probe.sh "$RUNNER_TEMP/probes"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows-probes
+          path: ${{ runner.temp }}/probes/*.exe
+          if-no-files-found: error
+          retention-days: 1
 
   build-arm64:
     needs: plan
@@ -93,10 +100,13 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Render ARM64 manifests and compile the Windows test programs
-        run: |
-          /usr/bin/python3 scripts/flatpak-sdk.py render "$branch" --arch aarch64
-          bash tests/arm64-wine/probe.sh "$RUNNER_TEMP/probes"
+      - name: Render ARM64 manifests
+        run: /usr/bin/python3 scripts/flatpak-sdk.py render "$branch" --arch aarch64
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: windows-probes
+          path: ${{ runner.temp }}/probes
 
       - name: Build and test the ARM64 base, Wine and FEX Flatpaks
         run: |
@@ -118,7 +128,7 @@ jobs:
 
   build-base:
     needs: plan
-    if: always() && !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.arm_only != 'true'
+    if: always() && !cancelled() && needs.plan.result == 'success'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -260,6 +270,27 @@ jobs:
           repository-name: base-repo
           cache: false
 
+      - name: Download Windows test programs
+        if: matrix.component.id == 'io.github.jokujossai.wine.Version.wine-10-wow64'
+        uses: actions/download-artifact@v8
+        with:
+          name: windows-probes
+          path: /probes
+
+      - name: Run the x86-64 Windows program in the installed Flatpak
+        if: matrix.component.id == 'io.github.jokujossai.wine.Version.wine-10-wow64'
+        shell: bash
+        env:
+          SDK_BRANCH: ${{ matrix.sdk }}
+          WINE_EXTENSION: ${{ matrix.component.id }}
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = x86_64
+          flatpak remote-add --gpg-import=repo.gpg smoke-repo "file://$PWD/repo"
+          flatpak install -y --noninteractive smoke-repo "runtime/$WINE_EXTENSION/x86_64/$SDK_BRANCH"
+          timeout 120s flatpak run --arch=x86_64 --branch="$SDK_BRANCH" --command=wine --filesystem=/probes:ro \
+            io.github.jokujossai.wine.base /probes/x86_64.exe | tr -d '\r' | grep -Fx 'x86_64 probe passed'
+
       - name: Upload component repo
         uses: actions/upload-artifact@v7
         with:
@@ -272,9 +303,8 @@ jobs:
     if: >-
       always() && !cancelled() &&
       needs.build-arm64.result == 'success' &&
-      (needs.build-components.result == 'success' ||
-       (needs.plan.outputs.arm_only == 'true' && needs.build-components.result == 'skipped'))
-    runs-on: ubuntu-latest
+      needs.build-components.result == 'success'
+    runs-on: ubuntu-24.04-arm
     container:
       image: ghcr.io/flathub-infra/flatpak-github-actions:freedesktop-${{ fromJSON(needs.plan.outputs.matrix).latest }}
       options: --privileged
@@ -321,14 +351,7 @@ jobs:
           done
 
       - name: Verify published branches
-        env:
-          ARM_ONLY: ${{ needs.plan.outputs.arm_only }}
-        run: |
-          if [ "$ARM_ONLY" = true ]; then
-            python3 scripts/flatpak-sdk.py verify repo --arm64-only
-          else
-            python3 scripts/flatpak-sdk.py verify repo
-          fi
+        run: python3 scripts/flatpak-sdk.py verify repo
 
       - name: Sign tested ARM64 commits
         env:
@@ -438,7 +461,7 @@ jobs:
           EOF
 
       - name: Upload repository artifact
-        if: github.ref == 'refs/heads/main' || github.ref_type == 'tag' || needs.plan.outputs.arm_only == 'true'
+        if: github.ref == 'refs/heads/main' || github.ref_type == 'tag' || github.event.pull_request.number == 127
         uses: actions/upload-artifact@v7
         with:
           name: flatpak-repo
@@ -468,7 +491,7 @@ jobs:
       always() && !cancelled() &&
       needs.assemble-repo.result == 'success' &&
       (github.ref == 'refs/heads/main' || github.ref_type == 'tag')
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04-arm
     needs: assemble-repo
     permissions:
       contents: write
