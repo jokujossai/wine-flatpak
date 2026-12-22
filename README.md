@@ -37,6 +37,8 @@ Existing `stable` installations can switch by installing a numbered branch with 
 | Base Runtime | `io.github.jokujossai.wine.base` | Wine dependencies and utilities |
 | Wine 10 | `io.github.jokujossai.wine.Version.wine-10` | Wine 10.x |
 | Wine 10 WoW64 | `io.github.jokujossai.wine.Version.wine-10-wow64` | Wine 10.x (unified WoW64 build) |
+| Wine 10 ARM64X | `io.github.jokujossai.wine.Version.wine-10-arm64` | Native ARM64 Windows programs on aarch64 |
+| FEX | `io.github.jokujossai.wine.Emulation.FEX` | Optional x86-64 Windows program support on aarch64 |
 | Wine 9 | `io.github.jokujossai.wine.Version.wine-9` | Wine 9.x (for compatibility) |
 | Wine 9 WoW64 | `io.github.jokujossai.wine.Version.wine-9-wow64` | Wine 9.x (unified WoW64 build) |
 | Gamescope | `io.github.jokujossai.gamescope` | Upscaling compositor |
@@ -46,6 +48,26 @@ Existing `stable` installations can switch by installing a numbered branch with 
 | Mono 10.3 | `io.github.jokujossai.wine.support.mono103` | .NET for Wine 10.x |
 | Mono 10.4 | `io.github.jokujossai.wine.support.mono104` | .NET for Wine 11.x |
 | Minesweeper | `io.github.jokujossai.wine.minesweeper` | Example game |
+
+### Run a Windows executable on ARM64
+
+On an aarch64 host, install the base and Wine extension on the same numbered branch. The base can read executables in your Downloads directory.
+
+```bash
+flatpak remote-ls --arch=aarch64 --app --columns=application,branch wine-flatpak
+read -r -p "SDK branch to install: " sdk
+flatpak install wine-flatpak "io.github.jokujossai.wine.base//$sdk" "io.github.jokujossai.wine.Version.wine-10-arm64//$sdk"
+flatpak run --branch="$sdk" io.github.jokujossai.wine.base "$HOME/Downloads/example-arm64.exe"
+```
+
+For x86-64 Windows programs, close the Wine session, install FEX, then launch the program with the same base and prefix.
+
+```bash
+flatpak install wine-flatpak "io.github.jokujossai.wine.Emulation.FEX//$sdk"
+flatpak run --branch="$sdk" io.github.jokujossai.wine.base "$HOME/Downloads/example-x64.exe"
+```
+
+The 32-bit Windows games, including Minesweeper, are packaged for x86_64 hosts.
 
 ## Building from Source
 

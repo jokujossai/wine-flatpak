@@ -75,12 +75,17 @@ def render(branch, arch):
     print(output)
 
 
-def verify(repo, plan):
+def verify(repo, plan, arm64_only):
     refs = subprocess.check_output(["ostree", f"--repo={repo}", "refs"], text=True).splitlines()
     published = {ref for ref in refs if ref.startswith(("app/", "runtime/"))}
     unexpected = [ref for ref in published if ref.rsplit("/", 1)[-1] not in plan["branches"]]
     expected = set()
+    arm_extensions = [p.stem for p in source_files() if p.parts[0] == "arm64" and is_manifest(p)]
     for branch in plan["branches"]:
+        expected.add(f"app/{BASE_ID}/aarch64/{branch}")
+        expected.update(f"runtime/{extension}/aarch64/{branch}" for extension in arm_extensions)
+        if arm64_only:
+            continue
         expected.add(f"app/{BASE_ID}/x86_64/{branch}")
         for component in plan["components"]:
             kind = "app" if component["manifest"].startswith("game/") else "runtime"
@@ -88,23 +93,23 @@ def verify(repo, plan):
     missing = sorted(expected - published)
     if missing or unexpected:
         raise SystemExit(f"Missing refs: {missing}\nUnexpected branches: {sorted(unexpected)}")
-    for branch in plan["branches"]:
-        for component in plan["components"]:
-            if not component["manifest"].startswith("game/"):
-                continue
-            ref = f"app/{component['id']}/x86_64/{branch}"
-            metadata = configparser.ConfigParser(interpolation=None)
-            metadata.read_string(subprocess.check_output(
-                ["ostree", f"--repo={repo}", "cat", ref, "/metadata"], text=True
-            ))
-            if metadata["Application"]["runtime"] != f"org.freedesktop.Platform/x86_64/{branch}":
-                raise SystemExit(f"{ref} targets the wrong Freedesktop runtime")
-            for section in metadata.sections():
-                if section.startswith("Extension io.github.jokujossai."):
-                    # Flatpak's own .Locale, .Debug and .Sources may omit a version.
-                    versions = metadata[section].get("versions", metadata[section].get("version", branch))
-                    if set(versions.strip(";").split(";")) != {branch}:
-                        raise SystemExit(f"{ref}: {section} requests {versions}")
+    if arm64_only and any(ref.split("/")[2] != "aarch64" for ref in published):
+        raise SystemExit("Unexpected architecture in ARM64-only repository")
+    for ref in sorted(expected):
+        kind, _, arch, branch = ref.split("/")
+        if kind != "app":
+            continue
+        metadata = configparser.ConfigParser(interpolation=None)
+        metadata.read_string(subprocess.check_output(
+            ["ostree", f"--repo={repo}", "cat", ref, "/metadata"], text=True
+        ))
+        if metadata["Application"]["runtime"] != f"org.freedesktop.Platform/{arch}/{branch}":
+            raise SystemExit(f"{ref} targets the wrong Freedesktop runtime")
+        for section in metadata.sections():
+            if section.startswith("Extension io.github.jokujossai."):
+                versions = metadata[section].get("versions", metadata[section].get("version", branch))
+                if set(versions.strip(";").split(";")) != {branch}:
+                    raise SystemExit(f"{ref}: {section} requests {versions}")
     print(f"Verified {len(expected)} component refs across {', '.join(plan['branches'])}")
 
 
@@ -115,7 +120,9 @@ def main():
     renderer = commands.add_parser("render")
     renderer.add_argument("branch", nargs="?", help="defaults to maxSdk")
     renderer.add_argument("--arch", choices=("x86_64", "aarch64"), default="x86_64")
-    commands.add_parser("verify").add_argument("repo")
+    verifier = commands.add_parser("verify")
+    verifier.add_argument("repo")
+    verifier.add_argument("--arm64-only", action="store_true")
     args = parser.parse_args()
     plan = build_plan()
     if args.command == "plan":
@@ -126,7 +133,7 @@ def main():
             parser.error(f"Choose a supported branch: {', '.join(plan['branches'])}")
         render(branch, args.arch)
     else:
-        verify(args.repo, plan)
+        verify(args.repo, plan, args.arm64_only)
 
 
 if __name__ == "__main__":

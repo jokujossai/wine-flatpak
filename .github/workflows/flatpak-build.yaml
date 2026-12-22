@@ -64,15 +64,14 @@ jobs:
 
   plan:
     needs: post-renovate
-    # Resume the full matrix when the ARM64 probe PR is marked ready for review.
     if: >-
       always() && !cancelled() &&
-      ((github.event.pull_request.number == 127 && !github.event.pull_request.draft) ||
-       (github.event.pull_request.number != 127 && github.event.action != 'ready_for_review')) &&
+      (github.event.action != 'ready_for_review' || github.event.pull_request.number == 127) &&
       (needs.post-renovate.result == 'skipped' || needs.post-renovate.outputs.changes_detected == 'false')
     runs-on: ubuntu-latest
     outputs:
       matrix: ${{ steps.plan.outputs.matrix }}
+      arm_only: ${{ github.event_name == 'pull_request' && github.event.pull_request.number == 127 && github.event.pull_request.draft }}
     steps:
       - uses: actions/checkout@v7
       - id: plan
@@ -80,9 +79,46 @@ jobs:
           matrix=$(python3 scripts/flatpak-sdk.py plan)
           echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
 
-  build-base:
+  build-arm64:
     needs: plan
     if: always() && !cancelled() && needs.plan.result == 'success'
+    strategy:
+      fail-fast: false
+      matrix:
+        sdk: ${{ fromJSON(needs.plan.outputs.matrix).branches }}
+    env:
+      branch: ${{ matrix.sdk }}
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Render ARM64 manifests and compile the Windows test programs
+        run: |
+          /usr/bin/python3 scripts/flatpak-sdk.py render "$branch" --arch aarch64
+          bash tests/arm64-wine/probe.sh "$RUNNER_TEMP/probes"
+
+      - name: Build and test the ARM64 base, Wine and FEX Flatpaks
+        run: |
+          docker run --rm --privileged \
+            -v "$PWD/.sdk-manifests/$branch/aarch64:/manifests:ro" \
+            -v "$RUNNER_TEMP/arm64-repo:/out/repo" \
+            -v "$RUNNER_TEMP/probes:/probes:ro" \
+            -v "$PWD/tests/arm64-wine/flatpak.sh:/flatpak-probe.sh:ro" \
+            "ghcr.io/flathub-infra/flatpak-github-actions:freedesktop-$branch" \
+            dbus-run-session -- bash /flatpak-probe.sh "$branch"
+
+      - name: Upload tested ARM64 repository
+        uses: actions/upload-artifact@v7
+        with:
+          name: aarch64-${{ matrix.sdk }}-repo
+          path: ${{ runner.temp }}/arm64-repo/
+          if-no-files-found: error
+          retention-days: 1
+
+  build-base:
+    needs: plan
+    if: always() && !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.arm_only != 'true'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -232,10 +268,12 @@ jobs:
           retention-days: 1
 
   assemble-repo:
-    needs: [plan, build-components]
+    needs: [plan, build-components, build-arm64]
     if: >-
       always() && !cancelled() &&
-      needs.build-components.result == 'success'
+      needs.build-arm64.result == 'success' &&
+      (needs.build-components.result == 'success' ||
+       (needs.plan.outputs.arm_only == 'true' && needs.build-components.result == 'skipped'))
     runs-on: ubuntu-latest
     container:
       image: ghcr.io/flathub-infra/flatpak-github-actions:freedesktop-${{ fromJSON(needs.plan.outputs.matrix).latest }}
@@ -283,7 +321,28 @@ jobs:
           done
 
       - name: Verify published branches
-        run: python3 scripts/flatpak-sdk.py verify repo
+        env:
+          ARM_ONLY: ${{ needs.plan.outputs.arm_only }}
+        run: |
+          if [ "$ARM_ONLY" = true ]; then
+            python3 scripts/flatpak-sdk.py verify repo --arm64-only
+          else
+            python3 scripts/flatpak-sdk.py verify repo
+          fi
+
+      - name: Sign tested ARM64 commits
+        env:
+          GPG_KEY_ID: ${{ vars.GPG_KEY_ID }}
+        run: |
+          set -eu
+          ostree --repo=repo refs | awk -F/ '($1 == "app" || $1 == "runtime") && $3 == "aarch64"' > arm-refs
+          test -s arm-refs
+          while read -r ref; do
+            ostree --repo=repo rev-parse "$ref"
+          done < arm-refs | sort -u > arm-commits
+          while read -r commit; do
+            ostree --repo=repo gpg-sign "$commit" "$GPG_KEY_ID"
+          done < arm-commits
 
       - name: Update repo
         env:
@@ -294,6 +353,33 @@ jobs:
             --generate-static-deltas \
             --prune \
             repo
+
+      - name: Check signed ARM64 refs through a fresh remote
+        run: |
+          set -eu
+          ostree --repo=verify-remote init --mode=bare-user
+          ostree --repo=verify-remote remote add --gpg-import=repo.gpg --set=gpg-verify=true --set=gpg-verify-summary=true assembled "file://$PWD/repo"
+          xargs ostree --repo=verify-remote pull --commit-metadata-only assembled < arm-refs
+
+      - name: Build ARM64 release bundles
+        if: github.ref_type == 'tag'
+        run: |
+          set -eu
+          mkdir bundles
+          while IFS=/ read -r kind id arch branch; do
+            case "$id" in *.Debug|*.Locale|*.Sources) continue ;; esac
+            flags=""
+            if [ "$kind" = runtime ]; then flags=--runtime; fi
+            flatpak build-bundle $flags --arch="$arch" --gpg-keys=repo.gpg repo "bundles/$id-$arch-$branch.flatpak" "$id" "$branch"
+          done < arm-refs
+
+      - name: Upload ARM64 release bundles
+        if: github.ref_type == 'tag'
+        uses: actions/upload-artifact@v7
+        with:
+          name: aarch64.flatpak
+          path: bundles/*.flatpak
+          if-no-files-found: error
 
       - name: Initialize GitHub Pages
         env:
@@ -335,6 +421,8 @@ jobs:
               <h2>Available Components</h2>
               <ul>
                 <li><code>io.github.jokujossai.wine.base</code> - Base runtime with Wine dependencies</li>
+                <li><code>io.github.jokujossai.wine.Version.wine-10-arm64</code> - ARM64X Wine for aarch64</li>
+                <li><code>io.github.jokujossai.wine.Emulation.FEX</code> - Optional x86-64 emulation on aarch64</li>
                 <li><code>io.github.jokujossai.wine.Version.wine-9</code> - Wine 9 extension</li>
                 <li><code>io.github.jokujossai.wine.Version.wine-9-wow64</code> - Wine 9 WoW64 extension</li>
                 <li><code>io.github.jokujossai.wine.Version.wine-10</code> - Wine 10 extension</li>
@@ -350,7 +438,7 @@ jobs:
           EOF
 
       - name: Upload repository artifact
-        if: github.ref == 'refs/heads/main' || github.ref_type == 'tag'
+        if: github.ref == 'refs/heads/main' || github.ref_type == 'tag' || needs.plan.outputs.arm_only == 'true'
         uses: actions/upload-artifact@v7
         with:
           name: flatpak-repo
@@ -358,6 +446,7 @@ jobs:
           retention-days: 30
 
       - name: Save pages artifact
+        if: github.ref == 'refs/heads/main' || github.ref_type == 'tag'
         uses: actions/upload-pages-artifact@v5
         with:
           path: repo/

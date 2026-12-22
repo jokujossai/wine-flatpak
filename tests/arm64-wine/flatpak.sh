@@ -12,13 +12,13 @@ test "$(uname -m)" = aarch64
 cd "$(mktemp -d)"
 
 build() {
-    if ! flatpak-builder --user --disable-rofiles-fuse --delete-build-dirs --repo=repo "$@"; then
+    if ! flatpak-builder --user --disable-rofiles-fuse --delete-build-dirs --repo=/out/repo "$@"; then
         find .flatpak-builder/build -name config.log -exec grep -B3 -A8 'conftest.*exit\|error:\|error while loading\|not found' {} + | tail -160 >&2
         return 1
     fi
 }
 build base-build "/manifests/base/$base_id/$base_id.yml"
-flatpak remote-add --user --no-gpg-verify probe "file://$PWD/repo"
+flatpak remote-add --user --no-gpg-verify probe "file:///out/repo"
 flatpak install --user -y probe "$base"
 build wine-build "/manifests/arm64/$wine_id/$wine_id.yml"
 build fex-build "/manifests/arm64/$fex_id/$fex_id.yml"
