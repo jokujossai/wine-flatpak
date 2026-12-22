@@ -29,7 +29,13 @@ flatpak remote-info --user probe "$fex" >/dev/null
 flatpak install --user -y probe "$base" "$wine"
 run() { timeout 120s flatpak run --user --filesystem=/probes:ro --arch=aarch64 --branch="$branch" "$@" ; }
 app=io.github.jokujossai.wine.base
-native() { run "$app" /probes/aarch64.exe | tr -d '\r' | grep -Fx 'ARM64 probe passed'; }
+native() {
+    if ! run "$app" /probes/aarch64.exe | tr -d '\r' | grep -Fx 'ARM64 probe passed'; then
+        run --devel --command=gdb "$app" --batch -ex run -ex bt --args \
+            /app/wine/wine-10-arm64/bin/wine /probes/aarch64.exe >&2 || true
+        return 1
+    fi
+}
 wait_for_wine() { run --command=wineserver "$app" -w; }
 
 without_fex() {

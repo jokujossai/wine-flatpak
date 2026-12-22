@@ -16,6 +16,7 @@ modules:
       prepend-path: /run/active-build/llvm-mingw/bin
       env:
         LD_LIBRARY_PATH: /run/active-build/llvm-mingw/lib:/app/lib
+        MAKEFILES: /run/active-build/preloader.mk
     config-opts:
       - --enable-archs=arm64ec,aarch64
       - --with-mingw=clang
@@ -28,6 +29,12 @@ modules:
       - ln -sf /app/share/wine/support/mono ${FLATPAK_DEST}/share/wine/mono
     sources:
       - ../../wine/modules/wine-10-source.yml
+      # The preloader starts before libc. Keep Wine's own compiler setting for
+      # this object after the SDK's CFLAGS, which enable the stack protector.
+      - type: inline
+        dest-filename: preloader.mk
+        contents: |
+          loader/preloader.o: CFLAGS += -fno-stack-protector
       - type: archive
         url: https://github.com/mstorsjo/llvm-mingw/releases/download/20251021/llvm-mingw-20251021-ucrt-ubuntu-22.04-aarch64.tar.xz
         sha256: 50fa37549333a68558eea03dcd919df48a6a8b19798147b863e3b921dfd69a85
