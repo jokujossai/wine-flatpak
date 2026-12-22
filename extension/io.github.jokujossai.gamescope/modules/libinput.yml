@@ -8,10 +8,11 @@ config-opts:
   - -Ddocumentation=false
   - -Dzshcompletiondir=no
 sources:
-  - type: archive
-    # renovate: datasource=gitlab-tags depName=libinput packageName=libinput/libinput versioning=loose extractVersion=^(?<version>\d+\.\d+\.\d+)$ registryUrl=https://gitlab.freedesktop.org shape=double
-    url: https://gitlab.freedesktop.org/libinput/libinput/-/archive/1.33.1/libinput-1.33.1.tar.gz
-    sha256: 53639c9cfb7b7d8f61fa9e8e15b741eae8d224e3b819d7aa9ebfd6efda1fec98
+  - type: git
+    # renovate: datasource=gitlab-tags depName=libinput packageName=libinput/libinput versioning=loose extractVersion=^(?<version>\d+\.\d+\.\d+)$ registryUrl=https://gitlab.freedesktop.org
+    url: https://gitlab.freedesktop.org/libinput/libinput.git
+    tag: '1.33.1'
+    commit: 74f1325624e7437df548821a3754b58c5e9d243d
 cleanup:
   - /bin
   - /etc
