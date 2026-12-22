@@ -13,7 +13,9 @@ modules:
   - name: wine
     only-arches: [aarch64]
     build-options:
-      prepend-path: /run/build/wine/llvm-mingw/bin
+      prepend-path: /run/active-build/llvm-mingw/bin
+      env:
+        LD_LIBRARY_PATH: /run/active-build/llvm-mingw/lib:/app/lib
     config-opts:
       - --enable-archs=arm64ec,aarch64
       - --with-mingw=clang
