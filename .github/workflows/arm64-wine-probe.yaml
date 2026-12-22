@@ -29,13 +29,13 @@ jobs:
 
       - name: Render ARM64 manifests and compile the Windows test programs
         run: |
-          branch=$(jq -r .minSdk flatpak-build.json)
+          branch=$(jq -r .maxSdk flatpak-build.json)
           /usr/bin/python3 scripts/flatpak-sdk.py render "$branch" --arch aarch64
           bash tests/arm64-wine/probe.sh "$RUNNER_TEMP/probes"
 
       - name: Build and test the ARM64 base, Wine and FEX Flatpaks
         run: |
-          branch=$(jq -r .minSdk flatpak-build.json)
+          branch=$(jq -r .maxSdk flatpak-build.json)
           docker run --rm --privileged \
             -v "$PWD/.sdk-manifests/$branch/aarch64:/manifests:ro" \
             -v "$RUNNER_TEMP/probes:/probes:ro" \
