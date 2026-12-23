@@ -461,7 +461,7 @@ jobs:
           EOF
 
       - name: Upload repository artifact
-        if: github.ref == 'refs/heads/main' || github.ref_type == 'tag' || github.event.pull_request.number == 127
+        if: github.ref == 'refs/heads/main' || github.ref_type == 'tag'
         uses: actions/upload-artifact@v7
         with:
           name: flatpak-repo
