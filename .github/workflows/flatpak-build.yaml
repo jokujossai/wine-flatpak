@@ -20,7 +20,7 @@ jobs:
   # force-push (made with the app token) retriggers this workflow, and that
   # second run - no longer authored by renovate[bot] - performs the build.
   post-renovate:
-    runs-on: ubuntu-24.04-arm
+    runs-on: ubuntu-26.04-arm
     if: github.event_name == 'pull_request' && github.actor == 'renovate[bot]'
     outputs:
       changes_detected: ${{ steps.commit.outputs.changes_detected }}
@@ -66,7 +66,7 @@ jobs:
     if: >-
       always() && !cancelled() &&
       (needs.post-renovate.result == 'skipped' || needs.post-renovate.outputs.changes_detected == 'false')
-    runs-on: ubuntu-24.04-arm
+    runs-on: ubuntu-26.04-arm
     outputs:
       matrix: ${{ steps.plan.outputs.matrix }}
     steps:
@@ -95,7 +95,7 @@ jobs:
         sdk: ${{ fromJSON(needs.plan.outputs.matrix).branches }}
     env:
       branch: ${{ matrix.sdk }}
-    runs-on: ubuntu-24.04-arm
+    runs-on: ubuntu-26.04-arm
     timeout-minutes: 180
     steps:
       - uses: actions/checkout@v7
@@ -304,7 +304,7 @@ jobs:
       always() && !cancelled() &&
       needs.build-arm64.result == 'success' &&
       needs.build-components.result == 'success'
-    runs-on: ubuntu-24.04-arm
+    runs-on: ubuntu-26.04-arm
     container:
       image: ghcr.io/flathub-infra/flatpak-github-actions:freedesktop-${{ fromJSON(needs.plan.outputs.matrix).latest }}
       options: --privileged
@@ -491,7 +491,7 @@ jobs:
       always() && !cancelled() &&
       needs.assemble-repo.result == 'success' &&
       (github.ref == 'refs/heads/main' || github.ref_type == 'tag')
-    runs-on: ubuntu-24.04-arm
+    runs-on: ubuntu-26.04-arm
     needs: assemble-repo
     permissions:
       contents: write
