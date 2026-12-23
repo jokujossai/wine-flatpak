@@ -7,10 +7,11 @@ config-opts:
   - -Dtests=disabled
   - -Dliboeffis=disabled
 sources:
-  - type: archive
-    # renovate: datasource=gitlab-tags depName=libei packageName=libinput/libei versioning=loose extractVersion=^(?<version>\d+\.\d+\.\d+)$ registryUrl=https://gitlab.freedesktop.org shape=double
-    url: https://gitlab.freedesktop.org/libinput/libei/-/archive/1.6.0/libei-1.6.0.tar.gz
-    sha256: 81b4b967f0e5938492434a04f7ea2e6c6d96d3e6c44700bc691821f82281e602
+  - type: git
+    # renovate: datasource=gitlab-tags depName=libei packageName=libinput/libei versioning=loose extractVersion=^(?<version>\d+\.\d+\.\d+)$ registryUrl=https://gitlab.freedesktop.org
+    url: https://gitlab.freedesktop.org/libinput/libei.git
+    tag: '1.6.0'
+    commit: 8a46bf3d4b6af7f25a61be53386cf618218114ef
 modules:
   - name: python3-attrs
     buildsystem: simple

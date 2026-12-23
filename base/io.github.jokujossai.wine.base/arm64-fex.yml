@@ -1,0 +1,8 @@
+name: arm64-fex-launcher
+only-arches: [aarch64]
+buildsystem: simple
+build-commands:
+  - install -Dm755 wine-arm64 /app/bin/wine-arm64
+sources:
+  - type: file
+    path: wine-arm64

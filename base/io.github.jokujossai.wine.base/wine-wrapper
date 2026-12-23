@@ -4,7 +4,11 @@
 set -e
 
 BIN_NAME="$(basename "$0")"
-WINE_VERSION="${WINE_VERSION:-wine-10-wow64}"
+if [[ -x /app/bin/wine-arm64 ]]; then
+    WINE_VERSION="${WINE_VERSION:-wine-10-arm64}"
+else
+    WINE_VERSION="${WINE_VERSION:-wine-10-wow64}"
+fi
 WINE_BIN="/app/wine/${WINE_VERSION}/bin"
 
 # Detect Wine build type
@@ -36,6 +40,12 @@ if [ "$WINE_TYPE" = "wow64" ]; then
     unset WINEARCH
     BIN="${WINE_BIN}/${BIN_NAME}"
     WINE="${WINE_BIN}/wine"
+    if [[ $WINE_VERSION == wine-10-arm64 ]]; then
+        WINE=/app/bin/wine-arm64
+        if [[ $BIN_NAME == wine ]]; then
+            BIN=$WINE
+        fi
+    fi
 elif [ "$WINE_TYPE" = "traditional" ]; then
     # Traditional build: respect WINEARCH
     if [ "$WINEARCH" = "win32" ]; then

@@ -83,13 +83,13 @@
         "/^(?:base|wine|extension|game)/.*\\.yml$/"
       ],
       "matchStrings": [
-        "url: https://github\\.com/ip7z/7zip/releases/download/(?<currentValue>[\\d.]+)/7z\\d+-linux-x64\\.tar\\.xz\\n"
+        "url: https://github\\.com/ip7z/7zip/releases/download/(?<currentValue>[\\d.]+)/7z\\d+-linux-(?<depType>x64|arm64)\\.tar\\.xz\\n"
       ],
       "depNameTemplate": "7zip-linux",
       "packageNameTemplate": "ip7z/7zip",
       "datasourceTemplate": "github-releases",
       "versioningTemplate": "loose",
-      "autoReplaceStringTemplate": "url: https://github.com/ip7z/7zip/releases/download/{{{newValue}}}/7z{{replace '\\.' '' newValue}}-linux-x64.tar.xz\n"
+      "autoReplaceStringTemplate": "url: https://github.com/ip7z/7zip/releases/download/{{{newValue}}}/7z{{replace '\\.' '' newValue}}-linux-{{{depType}}}.tar.xz\n"
     },
     {
       "customType": "regex",
@@ -98,14 +98,14 @@
         "/^(?:base|wine|extension|game)/.*\\.yml$/"
       ],
       "matchStrings": [
-        "url: https://kerberos\\.org/dist/krb5/[\\d.]+/krb5-(?<currentValue>[\\d.]+)\\.tar\\.gz\\n"
+        "url: https://web\\.mit\\.edu/kerberos/dist/krb5/[\\d.]+/krb5-(?<currentValue>[\\d.]+)\\.tar\\.gz\\n"
       ],
       "depNameTemplate": "krb5",
       "packageNameTemplate": "krb5/krb5",
       "datasourceTemplate": "github-tags",
       "versioningTemplate": "loose",
       "extractVersionTemplate": "^krb5-(?<version>[\\d.]+)-final$",
-      "autoReplaceStringTemplate": "url: https://kerberos.org/dist/krb5/{{replace '^(\\d+\\.\\d+).*' '$1' newValue}}/krb5-{{{newValue}}}.tar.gz\n"
+      "autoReplaceStringTemplate": "url: https://web.mit.edu/kerberos/dist/krb5/{{replace '^(\\d+\\.\\d+).*' '$1' newValue}}/krb5-{{{newValue}}}.tar.gz\n"
     }
   ],
   "customDatasources": {

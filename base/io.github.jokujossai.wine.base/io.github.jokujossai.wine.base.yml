@@ -102,6 +102,11 @@ add-extensions:
     version: *runtime-version
     no-autodownload: true
 
+  io.github.jokujossai.wine.Emulation.FEX:
+    directory: extensions/fex
+    version: *runtime-version
+    no-autodownload: true
+
   io.github.jokujossai.wine.Version:
     subdirectories: true
     directory: wine
@@ -116,7 +121,9 @@ sdk-extensions:
   - org.freedesktop.Sdk.Extension.mingw-w64
 
 build-options:
-  append-path: /usr/lib/sdk/mingw-w64/bin
+  arch:
+    x86_64:
+      append-path: /usr/lib/sdk/mingw-w64/bin
   env:
     PERL5LIB: /app/lib/perl5/
     PERL_MM_OPT: INSTALL_BASE=/app
@@ -143,8 +150,6 @@ cleanup:
   - /include
   - /lib/pkgconfig
   - /lib32/pkgconfig
-cleanup-commands:
-  - mkdir -p ${FLATPAK_DEST}/lib/i386-linux-gnu/codecs-extra
 modules:
 
   # Wine dependencies
@@ -161,10 +166,11 @@ modules:
       - type: archive
         # Updated by the dedicated "krb5" customManager in renovate.json
         # (the URL directory component is the version truncated to major.minor)
-        url: https://kerberos.org/dist/krb5/1.22/krb5-1.22.5.tar.gz
+        url: https://web.mit.edu/kerberos/dist/krb5/1.22/krb5-1.22.5.tar.gz
         sha256: b46a99a5e56ea8f027e9315dd0a149f37b72257d56c61d415d6293d43674f43d
 
   - name: krb5-32bit
+    only-arches: [x86_64]
     subdir: src
     build-options:
       arch:
@@ -191,6 +197,7 @@ modules:
         sha256: 4e2814de3e01fc30b0b9f75e83bb5aba91ab0384ee951286504bb70205524771
 
   - name: unixodbc-32bit
+    only-arches: [x86_64]
     build-options:
       arch:
         x86_64: *compat_i386_opts
@@ -269,6 +276,7 @@ modules:
         path: samba-skip-setuid-check.patch
 
   - name: samba-32bit
+    only-arches: [x86_64]
     build-options:
       arch:
         x86_64: *compat_i386_opts
@@ -298,23 +306,46 @@ modules:
   - name: 7zip
     buildsystem: simple
     build-commands:
-      - tar -xf 7z*-linux-x64.tar.xz 7zz
+      - tar --no-same-owner -xf 7z*-linux-*.tar.xz 7zz
       - install -Dm755 7zz ${FLATPAK_DEST}/bin/7zz
       - ln -s 7zz ${FLATPAK_DEST}/bin/7z
       - ln -s 7zz ${FLATPAK_DEST}/bin/7za
     sources:
       - type: file
+        only-arches: [x86_64]
         # Updated by the dedicated "7zip-linux" customManager in renovate.json
         # (release tag 26.00 maps to file name 7z2600-linux-x64.tar.xz)
         url: https://github.com/ip7z/7zip/releases/download/26.06/7z2606-linux-x64.tar.xz
         sha256: 2b539cf067b2ad48e1baa5093dbaa8818b73542d1222a0ffde9dc5f2922ea62e
 
+      - type: file
+        only-arches: [aarch64]
+        url: https://github.com/ip7z/7zip/releases/download/26.06/7z2606-linux-arm64.tar.xz
+        sha256: edcc408aacce77da5223728f2eceb5e9f6dc713b8a9df934ad21e2a7f7560627
+
   # Flatpak bundle
+
+  - name: x86-compat-layout
+    only-arches: [x86_64]
+    buildsystem: simple
+    build-commands:
+      - install -Dm644 -t ${FLATPAK_DEST}/etc ld.so.conf
+      - mkdir -p ${FLATPAK_DEST}/lib/i386-linux-gnu/codecs-extra
+      - mkdir -p ${FLATPAK_DEST}/lib/i386-linux-gnu
+      - mkdir -p ${FLATPAK_DEST}/lib/debug/lib/i386-linux-gnu
+      - mkdir -p ${FLATPAK_DEST}/lib/i386-linux-gnu/GL
+      - mkdir -p ${FLATPAK_DEST}/lib/debug/lib/i386-linux-gnu/GL
+      - mkdir -p ${FLATPAK_DEST}/lib/i386-linux-gnu/dri/intel-vaapi-driver
+      - mkdir -p ${FLATPAK_DEST}/i386/nvidia-vaapi-driver
+    sources:
+      - type: file
+        path: ld.so.conf
+
+  - arm64-fex.yml
 
   - name: bundle-setup
     buildsystem: simple
     build-commands:
-      - install -Dm644 -t ${FLATPAK_DEST}/etc ld.so.conf
       - install -Dm755 wine-desktop ${FLATPAK_DEST}/bin/wine-desktop
       - install -Dm755 wine-wrapper ${FLATPAK_DEST}/bin/wine-wrapper
       - install -Dm755 extract-iso.sh ${FLATPAK_DEST}/bin/extract-iso.sh
@@ -324,21 +355,14 @@ modules:
       - ln -s wine-wrapper ${FLATPAK_DEST}/bin/winecfg
       - ln -s wine-wrapper ${FLATPAK_DEST}/bin/wineserver
       - ln -s wine-wrapper ${FLATPAK_DEST}/bin/winetricks
-      - mkdir -p ${FLATPAK_DEST}/lib/i386-linux-gnu
-      - mkdir -p ${FLATPAK_DEST}/lib/debug/lib/i386-linux-gnu
-      - mkdir -p ${FLATPAK_DEST}/lib/i386-linux-gnu/GL
-      - mkdir -p ${FLATPAK_DEST}/lib/debug/lib/i386-linux-gnu/GL
-      - mkdir -p ${FLATPAK_DEST}/lib/i386-linux-gnu/dri/intel-vaapi-driver
-      - mkdir -p ${FLATPAK_DEST}/i386/nvidia-vaapi-driver
       - mkdir -p ${FLATPAK_DEST}/share/wine/support/mono
       - mkdir -p ${FLATPAK_DEST}/share/wine/support/gecko
       - mkdir -p ${FLATPAK_DEST}/extensions/gamescope
+      - mkdir -p ${FLATPAK_DEST}/extensions/fex
       - mkdir -p ${FLATPAK_DEST}/share/wine/extensions/dxwnd
       - mkdir -p ${FLATPAK_DEST}/wine
       - install -Dm644 ${FLATPAK_ID}.metainfo.xml -t ${FLATPAK_DEST}/share/metainfo
     sources:
-      - type: file
-        path: ld.so.conf
       - type: file
         path: wine-desktop
       - type: file
