@@ -39,8 +39,8 @@ modules:
       - type: git
         # renovate: datasource=github-tags depName=kyz/libmspack versioning=loose extractVersion=^v(?<version>[\d.]+)$
         url: https://github.com/kyz/libmspack.git
-        tag: v1.11
-        commit: 305907723a4e7ab2018e58040059ffb5e77db837
+        tag: v1.12
+        commit: 3434c093c6d5b4ab0c95ad1247e7449271bd03d3
       - type: inline
         dest-filename: cabextract-am-iconv.m4
         contents: |
