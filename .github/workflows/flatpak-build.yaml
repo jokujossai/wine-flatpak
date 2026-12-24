@@ -129,7 +129,7 @@ jobs:
   build-base:
     needs: plan
     if: always() && !cancelled() && needs.plan.result == 'success'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     strategy:
       fail-fast: false
       matrix:
@@ -194,7 +194,7 @@ jobs:
     if: >-
       always() && !cancelled() &&
       needs.build-base.result == 'success'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     container:
       image: ghcr.io/flathub-infra/flatpak-github-actions:freedesktop-${{ matrix.sdk }}
       options: --privileged
